@@ -1,0 +1,21 @@
+# Compiled output
+target/
+
+# Environment variables — never commit real credentials
+.env
+.env.example
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# PowerShell test and stress scripts (contain credentials in arguments)
+*.ps1
+
+# Maven wrapper (add back if you use mvnw)
+!.mvn/

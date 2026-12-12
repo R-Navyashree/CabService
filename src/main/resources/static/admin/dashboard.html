@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LnT RideDesk — Dashboard</title>
+    <link rel="stylesheet" href="/admin.css" />
+</head>
+<body class="dashboard-page">
+
+    <header class="dash-header">
+        <div class="dash-header-inner">
+            <span class="logo">🚖 LnT RideDesk</span>
+            <span class="dash-label">Owner Dashboard</span>
+            <form method="POST" action="/admin/logout" id="logoutForm" style="margin:0;">
+                <input type="hidden" name="_csrf" id="logoutCsrf" value="" />
+                <button type="submit" class="btn-logout">Logout</button>
+            </form>
+        </div>
+    </header>
+
+    <!-- Tab strip -->
+    <nav class="tab-strip">
+        <button class="tab-btn active" data-tab="bookings">📋 Bookings</button>
+        <button class="tab-btn"        data-tab="drivers">🧑‍✈️ Drivers</button>
+        <button class="tab-btn"        data-tab="vehicles">🚗 Vehicles</button>
+    </nav>
+
+    <main class="dash-main">
+
+        <!-- ===================== BOOKINGS TAB ===================== -->
+        <section id="tab-bookings" class="tab-panel">
+
+            <div class="filter-bar">
+                <div class="filter-group">
+                    <label for="filterDate">Date</label>
+                    <input type="date" id="filterDate" />
+                </div>
+                <div class="filter-group">
+                    <label for="filterStatus">Status</label>
+                    <select id="filterStatus">
+                        <option value="">All</option>
+                        <option value="REQUESTED">Requested</option>
+                        <option value="ACCEPTED">Accepted</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="ASSIGNED">Assigned</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                </div>
+                <button class="btn-filter" id="applyFilter">Apply</button>
+                <button class="btn-clear"  id="clearFilter">Clear</button>
+            </div>
+
+            <section class="summary-bar" id="summaryBar"></section>
+
+            <section class="table-section">
+                <div id="loadingMsg" class="loading-msg">Loading bookings…</div>
+                <div id="emptyMsg"   class="empty-msg" style="display:none;">No bookings found.</div>
+                <div class="table-wrapper">
+                    <table class="bookings-table" id="bookingsTable" style="display:none;">
+                        <thead>
+                            <tr>
+                                <th>Ref</th>
+                                <th>Customer</th>
+                                <th>Phone</th>
+                                <th>Trip</th>
+                                <th>Pickup</th>
+                                <th>Drop</th>
+                                <th>Date &amp; Time</th>
+                                <th>Car</th>
+                                <th>Source</th>
+                                <th>Status</th>
+                                <th>Driver</th>
+                                <th>Vehicle</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Inline feedback for status changes -->
+            <div id="actionMsg" class="action-msg" style="display:none;"></div>
+        </section>
+
+        <!-- ===================== DRIVERS TAB ===================== -->
+        <section id="tab-drivers" class="tab-panel" style="display:none;">
+
+            <div class="panel-header">
+                <h2>Drivers</h2>
+                <button class="btn-add" id="addDriverBtn">+ Add Driver</button>
+            </div>
+
+            <!-- Add / Edit form (hidden until needed) -->
+            <div class="inline-form" id="driverForm" style="display:none;">
+                <h3 id="driverFormTitle">Add Driver</h3>
+                <input type="hidden" id="driverEditId" value="" />
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Name *</label>
+                        <input type="text" id="driverName" placeholder="e.g. Ramesh Kumar" />
+                    </div>
+                    <div class="form-group">
+                        <label>Phone *</label>
+                        <input type="tel" id="driverPhone" placeholder="10 digits" maxlength="10" />
+                    </div>
+                    <div class="form-group">
+                        <label>Licence Expiry *</label>
+                        <input type="date" id="driverLicenceExpiry" />
+                    </div>
+                    <div class="form-group" id="driverActiveGroup" style="display:none;">
+                        <label>Active</label>
+                        <select id="driverActive">
+                            <option value="true">Yes</option>
+                            <option value="false">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-error" id="driverFormError"></div>
+                <div class="form-actions">
+                    <button class="btn-primary-sm" id="driverSaveBtn">Save</button>
+                    <button class="btn-cancel-sm"  id="driverCancelBtn">Cancel</button>
+                </div>
+            </div>
+
+            <div id="driversLoading" class="loading-msg">Loading drivers…</div>
+            <div class="table-wrapper">
+                <table class="bookings-table" id="driversTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Licence Expiry</th>
+                            <th>Active</th>
+                            <th>Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="driversBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================== VEHICLES TAB ===================== -->
+        <section id="tab-vehicles" class="tab-panel" style="display:none;">
+
+            <div class="panel-header">
+                <h2>Vehicles</h2>
+                <button class="btn-add" id="addVehicleBtn">+ Add Vehicle</button>
+            </div>
+
+            <div class="inline-form" id="vehicleForm" style="display:none;">
+                <h3 id="vehicleFormTitle">Add Vehicle</h3>
+                <input type="hidden" id="vehicleEditId" value="" />
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Number Plate *</label>
+                        <input type="text" id="vehicleNumber" placeholder="e.g. KA01AB1234" />
+                    </div>
+                    <div class="form-group">
+                        <label>Model *</label>
+                        <input type="text" id="vehicleModel" placeholder="e.g. Toyota Innova" />
+                    </div>
+                    <div class="form-group">
+                        <label>Car Type *</label>
+                        <select id="vehicleCarType">
+                            <option value="">-- Select --</option>
+                            <option value="SEDAN">Sedan</option>
+                            <option value="SUV">SUV</option>
+                            <option value="INNOVA">Innova</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Insurance Expiry *</label>
+                        <input type="date" id="vehicleInsuranceExpiry" />
+                    </div>
+                    <div class="form-group" id="vehicleActiveGroup" style="display:none;">
+                        <label>Active</label>
+                        <select id="vehicleActive">
+                            <option value="true">Yes</option>
+                            <option value="false">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-error" id="vehicleFormError"></div>
+                <div class="form-actions">
+                    <button class="btn-primary-sm" id="vehicleSaveBtn">Save</button>
+                    <button class="btn-cancel-sm"  id="vehicleCancelBtn">Cancel</button>
+                </div>
+            </div>
+
+            <div id="vehiclesLoading" class="loading-msg">Loading vehicles…</div>
+            <div class="table-wrapper">
+                <table class="bookings-table" id="vehiclesTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>Number</th>
+                            <th>Model</th>
+                            <th>Type</th>
+                            <th>Insurance Expiry</th>
+                            <th>Active</th>
+                            <th>Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehiclesBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/admin/dashboard.js"></script>
+    <script src="/admin/drivers-vehicles.js"></script>
+    <script src="/admin/assign.js"></script>
+</body>
+</html>

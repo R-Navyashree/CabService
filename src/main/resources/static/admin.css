@@ -1,0 +1,531 @@
+/* =============================================
+   LnT RideDesk — Admin stylesheet
+   Shared by login.html and dashboard.html
+   ============================================= */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f0f2f5;
+    color: #222;
+    min-height: 100vh;
+}
+
+/* =============================================
+   Login page
+   ============================================= */
+
+.login-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: #1a1a2e;
+}
+
+.login-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 40px 36px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    text-align: center;
+}
+
+.login-logo {
+    font-size: 2.4rem;
+    margin-bottom: 8px;
+}
+
+.login-title {
+    font-size: 1.5rem;
+    color: #1a1a2e;
+    margin-bottom: 2px;
+}
+
+.login-subtitle {
+    color: #888;
+    font-size: 0.9rem;
+    margin-bottom: 28px;
+}
+
+.login-card .form-group {
+    margin-bottom: 16px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.login-card .form-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #444;
+}
+
+.login-card .form-group input {
+    padding: 10px 12px;
+    border: 1.5px solid #d0d5dd;
+    border-radius: 7px;
+    font-size: 0.95rem;
+    width: 100%;
+    transition: border-color 0.2s;
+}
+
+.login-card .form-group input:focus {
+    outline: none;
+    border-color: #0f3460;
+}
+
+.login-error {
+    background: #fff0f0;
+    color: #c0392b;
+    border: 1px solid #f5c6cb;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    margin-bottom: 12px;
+    text-align: left;
+}
+
+.btn-login {
+    width: 100%;
+    padding: 11px;
+    background: #0f3460;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: background 0.2s;
+}
+
+.btn-login:hover { background: #16213e; }
+
+/* =============================================
+   Dashboard — Header
+   ============================================= */
+
+.dash-header {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 12px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.dash-header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.logo {
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.dash-label {
+    font-size: 0.85rem;
+    color: #aab;
+    flex: 1;
+}
+
+.btn-logout {
+    padding: 7px 16px;
+    background: transparent;
+    color: #ccc;
+    border: 1px solid #555;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-logout:hover {
+    background: #c0392b;
+    border-color: #c0392b;
+    color: #fff;
+}
+
+/* =============================================
+   Dashboard — Main
+   ============================================= */
+
+.dash-main {
+    max-width: 1400px;
+    margin: 24px auto;
+    padding: 0 20px;
+}
+
+/* =============================================
+   Filter bar
+   ============================================= */
+
+.filter-bar {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    margin-bottom: 16px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.filter-group label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #555;
+}
+
+.filter-group input,
+.filter-group select {
+    padding: 8px 10px;
+    border: 1.5px solid #d0d5dd;
+    border-radius: 7px;
+    font-size: 0.9rem;
+    min-width: 150px;
+}
+
+.filter-group input:focus,
+.filter-group select:focus {
+    outline: none;
+    border-color: #0f3460;
+}
+
+.btn-filter {
+    padding: 8px 20px;
+    background: #0f3460;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-filter:hover { background: #16213e; }
+
+.btn-clear {
+    padding: 8px 16px;
+    background: #fff;
+    color: #555;
+    border: 1.5px solid #d0d5dd;
+    border-radius: 7px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-clear:hover {
+    border-color: #888;
+    color: #222;
+}
+
+/* =============================================
+   Summary chips
+   ============================================= */
+
+.summary-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+.summary-chip {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+/* =============================================
+   Status badge colours (shared by table and chips)
+   ============================================= */
+
+.status-requested  { background: #fff3cd; color: #856404; }
+.status-accepted   { background: #d1ecf1; color: #0c5460; }
+.status-rejected   { background: #f8d7da; color: #721c24; }
+.status-assigned   { background: #d4edda; color: #155724; }
+.status-completed  { background: #d6d8db; color: #383d41; }
+.status-cancelled  { background: #f5c6cb; color: #721c24; }
+
+.status-badge {
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* =============================================
+   Bookings table
+   ============================================= */
+
+.table-section {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+}
+
+.loading-msg, .empty-msg {
+    text-align: center;
+    color: #888;
+    padding: 32px;
+    font-size: 0.95rem;
+}
+
+.table-wrapper {
+    overflow-x: auto;
+}
+
+.bookings-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.bookings-table th {
+    background: #f8f9fa;
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 2px solid #e9ecef;
+    white-space: nowrap;
+}
+
+.bookings-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #333;
+    vertical-align: middle;
+}
+
+.bookings-table tr:last-child td {
+    border-bottom: none;
+}
+
+.bookings-table tr:hover td {
+    background: #f8f9ff;
+}
+
+.ref-cell {
+    font-family: monospace;
+    font-size: 0.82rem;
+    color: #0f3460;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* =============================================
+   Phase 4 additions
+   ============================================= */
+
+/* --- Tab strip --- */
+.tab-strip {
+    background: #fff;
+    border-bottom: 2px solid #e9ecef;
+    display: flex;
+    gap: 0;
+    padding: 0 24px;
+    position: sticky;
+    top: 49px;
+    z-index: 90;
+}
+
+.tab-btn {
+    padding: 12px 20px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: -2px;
+}
+
+.tab-btn:hover { color: #0f3460; }
+.tab-btn.active {
+    color: #0f3460;
+    border-bottom-color: #0f3460;
+}
+
+/* --- Action buttons in table rows --- */
+.action-cell { white-space: nowrap; }
+
+.action-btn {
+    padding: 4px 10px;
+    border: none;
+    border-radius: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 4px;
+    transition: opacity 0.15s;
+}
+
+.action-btn:hover { opacity: 0.85; }
+
+.btn-accept        { background: #d4edda; color: #155724; }
+.btn-reject        { background: #f8d7da; color: #721c24; }
+.btn-cancel-action { background: #fff3cd; color: #856404; }
+.btn-edit          { background: #d1ecf1; color: #0c5460; }
+.btn-assign        { background: #cce5ff; color: #004085; }
+.btn-complete      { background: #d6d8db; color: #1b1e21; }
+
+/* --- Inline feedback message --- */
+.action-msg {
+    margin: 12px 0 0;
+    padding: 10px 16px;
+    border-radius: 7px;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.action-msg-success { background: #d4edda; color: #155724; }
+.action-msg-error   { background: #f8d7da; color: #721c24; }
+
+/* --- Panel header (Drivers / Vehicles tabs) --- */
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.panel-header h2 {
+    font-size: 1.1rem;
+    color: #1a1a2e;
+}
+
+.btn-add {
+    padding: 8px 18px;
+    background: #0f3460;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.btn-add:hover { background: #16213e; }
+
+/* --- Inline add/edit form --- */
+.inline-form {
+    background: #f8f9ff;
+    border: 1.5px solid #d0d9f0;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+}
+
+.inline-form h3 {
+    font-size: 1rem;
+    color: #1a1a2e;
+    margin-bottom: 14px;
+}
+
+.form-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.form-row .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 160px;
+    flex: 1;
+}
+
+.form-row .form-group label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #555;
+}
+
+.form-row .form-group input,
+.form-row .form-group select {
+    padding: 8px 10px;
+    border: 1.5px solid #d0d5dd;
+    border-radius: 7px;
+    font-size: 0.9rem;
+}
+
+.form-row .form-group input:focus,
+.form-row .form-group select:focus {
+    outline: none;
+    border-color: #0f3460;
+}
+
+.form-error {
+    color: #d9534f;
+    font-size: 0.82rem;
+    margin-top: 8px;
+    min-height: 1rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.btn-primary-sm {
+    padding: 7px 20px;
+    background: #0f3460;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.btn-primary-sm:hover { background: #16213e; }
+
+.btn-cancel-sm {
+    padding: 7px 16px;
+    background: #fff;
+    color: #555;
+    border: 1.5px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.btn-cancel-sm:hover { border-color: #888; color: #222; }

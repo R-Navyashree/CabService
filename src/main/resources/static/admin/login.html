@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LnT RideDesk — Owner Login</title>
+    <link rel="stylesheet" href="/admin.css" />
+</head>
+<body class="login-page">
+
+    <div class="login-card">
+        <div class="login-logo">🚖</div>
+        <h1 class="login-title">LnT RideDesk</h1>
+        <p class="login-subtitle">Owner Dashboard</p>
+
+        <!-- Spring Security processes POST /admin/login directly.
+             The _csrf hidden field carries the CSRF token for this session. -->
+        <form method="POST" action="/admin/login" id="loginForm">
+
+            <!-- CSRF token is injected by the browser from the meta tag below.
+                 Spring Boot auto-populates the _csrf request attribute for the page. -->
+            <input type="hidden" name="_csrf" id="csrfToken" value="" />
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username"
+                       autocomplete="username" required autofocus />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                       autocomplete="current-password" required />
+            </div>
+
+            <!-- Error banner shown when Spring redirects back with ?error=true -->
+            <div class="login-error" id="loginError" style="display:none;">
+                Incorrect username or password.
+            </div>
+
+            <button type="submit" class="btn-login">Sign In</button>
+        </form>
+    </div>
+
+    <script>
+        // Show error banner if Spring redirected back with ?error
+        if (new URLSearchParams(window.location.search).has("error")) {
+            document.getElementById("loginError").style.display = "block";
+        }
+
+        // Fetch the CSRF token from the server and inject it into the hidden field.
+        // This is needed because we are using plain HTML, not Thymeleaf.
+        fetch("/api/csrf", { credentials: "same-origin" })
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById("csrfToken").value = data.token;
+            })
+            .catch(() => {
+                // If the fetch fails (e.g. user is already logged in and CSRF isn't needed here),
+                // the form will still submit — Spring Security will reject with 403 if token is wrong.
+            });
+    </script>
+</body>
+</html>

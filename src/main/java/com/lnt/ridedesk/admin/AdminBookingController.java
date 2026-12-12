@@ -1,0 +1,138 @@
+package com.lnt.ridedesk.admin;
+
+import com.lnt.ridedesk.booking.Booking;
+import com.lnt.ridedesk.booking.StatusTransition;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
+
+// All routes under /api/admin/** are protected by SecurityConfig — only the owner can reach them.
+@RestController
+@RequestMapping("/api/admin")
+public class AdminBookingController {
+
+    private final AdminBookingRepository bookingRepo;
+    private final AdminDriverRepository  driverRepo;
+    private final AdminVehicleRepository vehicleRepo;
+    private final AssignmentService      assignmentService;
+
+    public AdminBookingController(AdminBookingRepository bookingRepo,
+                                  AdminDriverRepository driverRepo,
+                                  AdminVehicleRepository vehicleRepo,
+                                  AssignmentService assignmentService) {
+        this.bookingRepo       = bookingRepo;
+        this.driverRepo        = driverRepo;
+        this.vehicleRepo       = vehicleRepo;
+        this.assignmentService = assignmentService;
+    }
+
+    // GET /api/admin/bookings?status=REQUESTED&date=2026-12-11
+    @GetMapping("/bookings")
+    public List<Booking> listBookings(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String date) {
+        return bookingRepo.findAll(status, date);
+    }
+
+    // PATCH /api/admin/bookings/{id}/status  — body: { "status": "ACCEPTED" }
+    @PatchMapping("/bookings/{id}/status")
+    public ResponseEntity<Map<String, String>> changeStatus(
+            @PathVariable long id,
+            @RequestBody Map<String, String> body) {
+
+        String newStatus = body.get("status");
+        if (newStatus == null || newStatus.isBlank())
+            return ResponseEntity.badRequest().body(Map.of("error", "status field is required."));
+        newStatus = newStatus.toUpperCase();
+
+        Booking booking = bookingRepo.findById(id);
+        if (booking == null)
+            return ResponseEntity.status(404).body(Map.of("error", "Booking not found."));
+
+        if (!StatusTransition.canTransition(booking.getStatus(), newStatus))
+            return ResponseEntity.badRequest().body(Map.of(
+                "error", "Invalid status transition: " + booking.getStatus() + " → " + newStatus));
+
+        bookingRepo.updateStatus(id, newStatus);
+        return ResponseEntity.ok(Map.of("status", newStatus));
+    }
+
+    // PATCH /api/admin/bookings/{id}/assign
+    // Runs inside a transaction with SELECT ... FOR UPDATE — see AssignmentService.
+    @PatchMapping("/bookings/{id}/assign")
+    public ResponseEntity<Map<String, String>> assign(
+            @PathVariable long id,
+            @RequestBody AssignRequest req) {
+        try {
+            assignmentService.assign(id, req);
+            return ResponseEntity.ok(Map.of("status", "ASSIGNED"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // GET /api/admin/bookings/{id}/whatsapp
+    // Returns pre-filled WhatsApp message text for both driver and customer.
+    @GetMapping("/bookings/{id}/whatsapp")
+    public ResponseEntity<Map<String, String>> whatsappMessages(@PathVariable long id) {
+        Booking b = bookingRepo.findById(id);
+        if (b == null)
+            return ResponseEntity.status(404).body(Map.of("error", "Booking not found."));
+        if (b.getDriverId() == null)
+            return ResponseEntity.badRequest().body(Map.of("error", "No driver assigned yet."));
+
+        Driver  driver  = driverRepo.findById(b.getDriverId());
+        Vehicle vehicle = vehicleRepo.findById(b.getVehicleId());
+
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        String pickupFmt = b.getPickupTime() != null ? b.getPickupTime().format(fmt) : "—";
+
+        String toDriver = String.join("\n",
+            "New Trip Assignment",
+            "Booking: "   + b.getReference(),
+            "Customer: "  + b.getCustomerName(),
+            "Phone: "     + b.getPhone(),
+            "Pickup: "    + b.getPickup(),
+            "Drop: "      + b.getDropLocation(),
+            "Date & Time: " + pickupFmt,
+            "Car: "       + vehicle.getNumber() + " (" + vehicle.getModel() + ")"
+        );
+
+        String toCustomer = String.join("\n",
+            "Your Trip is Confirmed",
+            "Booking: "      + b.getReference(),
+            "Driver: "       + driver.getName(),
+            "Driver Phone: " + driver.getPhone(),
+            "Vehicle: "      + vehicle.getNumber() + " (" + vehicle.getModel() + ")",
+            "Pickup: "       + pickupFmt
+        );
+
+        return ResponseEntity.ok(Map.of(
+            "driverPhone",    driver.getPhone(),
+            "customerPhone",  b.getPhone(),
+            "toDriver",       toDriver,
+            "toCustomer",     toCustomer
+        ));
+    }
+
+    // GET /api/admin/drivers/active — active drivers for the assign dropdown
+    @GetMapping("/drivers/active")
+    public List<Driver> activeDrivers() {
+        return driverRepo.findAll().stream()
+                .filter(Driver::isActive)
+                .toList();
+    }
+
+    // GET /api/admin/vehicles/active?carType=SEDAN — active vehicles matching the booking car type
+    @GetMapping("/vehicles/active")
+    public List<Vehicle> activeVehicles(@RequestParam(required = false) String carType) {
+        return vehicleRepo.findAll().stream()
+                .filter(Vehicle::isActive)
+                .filter(v -> carType == null || carType.isBlank()
+                             || v.getCarType().equalsIgnoreCase(carType))
+                .toList();
+    }
+}
