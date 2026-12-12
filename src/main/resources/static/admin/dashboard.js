@@ -250,4 +250,84 @@
         });
     }
 
+    // ================================================================
+    // Add Booking form (owner adds a CALL or WHATSAPP booking)
+    // ================================================================
+
+    const addBookingBtn       = document.getElementById("addBookingBtn");
+    const addBookingForm      = document.getElementById("addBookingForm");
+    const addBookingSaveBtn   = document.getElementById("addBookingSaveBtn");
+    const addBookingCancelBtn = document.getElementById("addBookingCancelBtn");
+    const addBookingError     = document.getElementById("addBookingError");
+
+    // Set minimum pickup time to now
+    const abPickupTime = document.getElementById("abPickupTime");
+    const nowLocal = new Date();
+    nowLocal.setMinutes(nowLocal.getMinutes() - nowLocal.getTimezoneOffset());
+    abPickupTime.min = nowLocal.toISOString().slice(0, 16);
+
+    addBookingBtn.addEventListener("click", function () {
+        addBookingForm.style.display = addBookingForm.style.display === "none" ? "block" : "none";
+        addBookingError.textContent = "";
+    });
+
+    addBookingCancelBtn.addEventListener("click", function () {
+        addBookingForm.style.display = "none";
+        addBookingError.textContent  = "";
+    });
+
+    addBookingSaveBtn.addEventListener("click", function () {
+        addBookingError.textContent = "";
+
+        if (!window._csrf) { addBookingError.textContent = "CSRF token not ready. Please refresh."; return; }
+
+        const body = {
+            source:       document.getElementById("abSource").value,
+            customerName: document.getElementById("abName").value.trim(),
+            phone:        document.getElementById("abPhone").value.trim(),
+            tripType:     document.getElementById("abTripType").value,
+            carType:      document.getElementById("abCarType").value,
+            pickup:       document.getElementById("abPickup").value.trim(),
+            dropLocation: document.getElementById("abDrop").value.trim(),
+            pickupTime:   document.getElementById("abPickupTime").value,
+        };
+
+        addBookingSaveBtn.disabled    = true;
+        addBookingSaveBtn.textContent = "Saving…";
+
+        fetch("/api/admin/bookings", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                [window._csrf.headerName]: window._csrf.token
+            },
+            body: JSON.stringify(body)
+        })
+        .then(function (r) {
+            if (r.status === 401 || r.status === 403) { window.location.href = "/admin/login"; return null; }
+            return r.json().then(data => ({ ok: r.ok, data }));
+        })
+        .then(function (result) {
+            addBookingSaveBtn.disabled    = false;
+            addBookingSaveBtn.textContent = "Save Booking";
+            if (!result) return;
+            if (result.ok) {
+                // Reset form fields
+                ["abSource","abName","abPhone","abTripType","abCarType","abPickup","abDrop","abPickupTime"]
+                    .forEach(id => { document.getElementById(id).value = ""; });
+                addBookingForm.style.display = "none";
+                showActionMsg("Booking " + result.data.reference + " added.", "success");
+                loadBookings();
+            } else {
+                addBookingError.textContent = result.data.error || "Save failed.";
+            }
+        })
+        .catch(function () {
+            addBookingSaveBtn.disabled    = false;
+            addBookingSaveBtn.textContent = "Save Booking";
+            addBookingError.textContent   = "Network error. Please try again.";
+        });
+    });
+
 })();

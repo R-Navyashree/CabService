@@ -1,32 +1,41 @@
 package com.lnt.ridedesk.admin;
 
 import com.lnt.ridedesk.booking.Booking;
+import com.lnt.ridedesk.booking.BookingRepository;
+import com.lnt.ridedesk.booking.BookingValidator;
 import com.lnt.ridedesk.booking.StatusTransition;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 // All routes under /api/admin/** are protected by SecurityConfig — only the owner can reach them.
 @RestController
 @RequestMapping("/api/admin")
 public class AdminBookingController {
 
+    private static final Set<String> VALID_SOURCES = Set.of("CALL", "WHATSAPP");
+
     private final AdminBookingRepository bookingRepo;
     private final AdminDriverRepository  driverRepo;
     private final AdminVehicleRepository vehicleRepo;
     private final AssignmentService      assignmentService;
+    private final BookingRepository      publicBookingRepo; // for generateReference() and save()
 
     public AdminBookingController(AdminBookingRepository bookingRepo,
                                   AdminDriverRepository driverRepo,
                                   AdminVehicleRepository vehicleRepo,
-                                  AssignmentService assignmentService) {
+                                  AssignmentService assignmentService,
+                                  BookingRepository publicBookingRepo) {
         this.bookingRepo       = bookingRepo;
         this.driverRepo        = driverRepo;
         this.vehicleRepo       = vehicleRepo;
         this.assignmentService = assignmentService;
+        this.publicBookingRepo = publicBookingRepo;
     }
 
     // GET /api/admin/bookings?status=REQUESTED&date=2026-12-11
@@ -35,6 +44,48 @@ public class AdminBookingController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String date) {
         return bookingRepo.findAll(status, date);
+    }
+
+    // POST /api/admin/bookings
+    // Owner adds a booking received by phone call or direct WhatsApp.
+    // Saved as ACCEPTED immediately — the owner has already confirmed it.
+    @PostMapping("/bookings")
+    public ResponseEntity<Map<String, String>> addBooking(@RequestBody AdminBookingRequest req) {
+
+        // Validate source first — must be CALL or WHATSAPP
+        if (BookingValidator.blank(req.getSource()) || !VALID_SOURCES.contains(req.getSource().toUpperCase())) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Source must be CALL or WHATSAPP."));
+        }
+
+        // Run the shared field validation (same rules as the public booking form)
+        List<String> errors = BookingValidator.validate(
+                req.getCustomerName(), req.getPhone(),
+                req.getTripType(),     req.getPickup(),
+                req.getDropLocation(), req.getPickupTime(),
+                req.getCarType()
+        );
+
+        if (!errors.isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", String.join(" ", errors)));
+        }
+
+        // Build and save the booking
+        Booking booking = new Booking();
+        booking.setCustomerName(req.getCustomerName().trim());
+        booking.setPhone(req.getPhone().trim());
+        booking.setTripType(req.getTripType().toUpperCase());
+        booking.setPickup(req.getPickup().trim());
+        booking.setDropLocation(req.getDropLocation().trim());
+        booking.setPickupTime(LocalDateTime.parse(req.getPickupTime()));
+        booking.setCarType(req.getCarType().toUpperCase());
+        booking.setSource(req.getSource().toUpperCase());
+        booking.setStatus("ACCEPTED");   // owner-added bookings skip REQUESTED
+        booking.setReference(publicBookingRepo.generateReference());
+
+        publicBookingRepo.save(booking);
+
+        return ResponseEntity.ok(Map.of("reference", booking.getReference()));
     }
 
     // PATCH /api/admin/bookings/{id}/status  — body: { "status": "ACCEPTED" }
@@ -92,13 +143,13 @@ public class AdminBookingController {
 
         String toDriver = String.join("\n",
             "New Trip Assignment",
-            "Booking: "   + b.getReference(),
-            "Customer: "  + b.getCustomerName(),
-            "Phone: "     + b.getPhone(),
-            "Pickup: "    + b.getPickup(),
-            "Drop: "      + b.getDropLocation(),
+            "Booking: "     + b.getReference(),
+            "Customer: "    + b.getCustomerName(),
+            "Phone: "       + b.getPhone(),
+            "Pickup: "      + b.getPickup(),
+            "Drop: "        + b.getDropLocation(),
             "Date & Time: " + pickupFmt,
-            "Car: "       + vehicle.getNumber() + " (" + vehicle.getModel() + ")"
+            "Car: "         + vehicle.getNumber() + " (" + vehicle.getModel() + ")"
         );
 
         String toCustomer = String.join("\n",
@@ -111,10 +162,10 @@ public class AdminBookingController {
         );
 
         return ResponseEntity.ok(Map.of(
-            "driverPhone",    driver.getPhone(),
-            "customerPhone",  b.getPhone(),
-            "toDriver",       toDriver,
-            "toCustomer",     toCustomer
+            "driverPhone",   driver.getPhone(),
+            "customerPhone", b.getPhone(),
+            "toDriver",      toDriver,
+            "toCustomer",    toCustomer
         ));
     }
 
