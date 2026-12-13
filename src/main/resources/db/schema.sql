@@ -55,15 +55,18 @@ CREATE TABLE IF NOT EXISTS bookings (
     vehicle_id        BIGINT          NULL,
     created_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    -- Phase 7 fare columns
+    distance_km       DECIMAL(8,2)    NULL,
+    suggested_fare    DECIMAL(10,2)   NULL,
+    agreed_fare       DECIMAL(10,2)   NULL,
+
     CONSTRAINT fk_booking_driver  FOREIGN KEY (driver_id)  REFERENCES drivers(id),
     CONSTRAINT fk_booking_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles(id)
 );
 
--- Phase 7: add fare columns to bookings (safe — IF NOT EXISTS skips if already present)
-ALTER TABLE bookings
-    ADD COLUMN IF NOT EXISTS distance_km    DECIMAL(8,2)  NULL COMMENT 'km entered by owner at assignment',
-    ADD COLUMN IF NOT EXISTS suggested_fare DECIMAL(10,2) NULL COMMENT 'calculated from rates table',
-    ADD COLUMN IF NOT EXISTS agreed_fare    DECIMAL(10,2) NULL COMMENT 'final fare agreed with customer';
+-- Phase 7: fare columns on bookings and rates table.
+-- For a fresh database these are created below.
+-- For an existing database, run the migration in README Phase 7 section.
 
 -- ----------------------------
 -- Rates (Phase 7)
@@ -72,9 +75,8 @@ CREATE TABLE IF NOT EXISTS rates (
     id          BIGINT        AUTO_INCREMENT PRIMARY KEY,
     car_type    VARCHAR(50)   NOT NULL,
     trip_type   VARCHAR(30)   NOT NULL,
-    base_fare   DECIMAL(10,2) NOT NULL COMMENT 'fixed charge regardless of distance',
-    per_km_rate DECIMAL(10,2) NOT NULL COMMENT 'charge per kilometre',
-    min_fare    DECIMAL(10,2) NOT NULL COMMENT 'floor — fare never goes below this',
+    base_fare   DECIMAL(10,2) NOT NULL,
+    per_km_rate DECIMAL(10,2) NOT NULL,
+    min_fare    DECIMAL(10,2) NOT NULL,
     UNIQUE KEY uq_rate (car_type, trip_type)
-    -- upsert via INSERT ... ON DUPLICATE KEY UPDATE so edits are safe
 );
