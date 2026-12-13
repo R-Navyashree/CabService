@@ -30,6 +30,7 @@ public class AdminBookingRepository {
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
                        b.distance_km, b.suggested_fare, b.agreed_fare,
+                       b.driver_payout, b.outstation_bata, b.toll_parking_note,
                        d.name AS driver_name, v.number AS vehicle_number
                 FROM bookings b
                 LEFT JOIN drivers d ON b.driver_id = d.id
@@ -68,6 +69,7 @@ public class AdminBookingRepository {
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
                        b.distance_km, b.suggested_fare, b.agreed_fare,
+                       b.driver_payout, b.outstation_bata, b.toll_parking_note,
                        d.name AS driver_name, v.number AS vehicle_number
                 FROM bookings b
                 LEFT JOIN drivers d ON b.driver_id = d.id
@@ -91,6 +93,7 @@ public class AdminBookingRepository {
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
                        b.distance_km, b.suggested_fare, b.agreed_fare,
+                       b.driver_payout, b.outstation_bata, b.toll_parking_note,
                        d.name AS driver_name, v.number AS vehicle_number
                 FROM bookings b
                 LEFT JOIN drivers d ON b.driver_id = d.id
@@ -150,6 +153,21 @@ public class AdminBookingRepository {
         );
     }
 
+    // Updates driver payout, outstation bata and toll/parking note.
+    // Can be called on ASSIGNED or COMPLETED bookings.
+    // Null values for bata and note are stored as NULL (clearing is allowed).
+    public void updatePayout(long id, BigDecimal driverPayout,
+                             BigDecimal outstationBata, String tollParkingNote) {
+        jdbc.update(
+            """
+            UPDATE bookings
+               SET driver_payout = ?, outstation_bata = ?, toll_parking_note = ?
+             WHERE id = ?
+            """,
+            driverPayout, outstationBata, tollParkingNote, id
+        );
+    }
+
     // Maps one SQL result row to a Booking object
     private static class BookingRowMapper implements RowMapper<Booking> {
         @Override
@@ -187,10 +205,15 @@ public class AdminBookingRepository {
             b.setDriverName(rs.getString("driver_name"));
             b.setVehicleNumber(rs.getString("vehicle_number"));
 
-            // Phase 7 fare fields (BigDecimal — null-safe via getBigDecimal)
+            // Phase 7a fare fields (BigDecimal — null-safe via getBigDecimal)
             b.setDistanceKm(rs.getBigDecimal("distance_km"));
             b.setSuggestedFare(rs.getBigDecimal("suggested_fare"));
             b.setAgreedFare(rs.getBigDecimal("agreed_fare"));
+
+            // Phase 7b payout fields
+            b.setDriverPayout(rs.getBigDecimal("driver_payout"));
+            b.setOutstationBata(rs.getBigDecimal("outstation_bata"));
+            b.setTollParkingNote(rs.getString("toll_parking_note"));
 
             return b;
         }

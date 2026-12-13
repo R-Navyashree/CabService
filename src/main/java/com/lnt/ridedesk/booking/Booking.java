@@ -27,10 +27,15 @@ public class Booking {
     private String driverName;
     private String vehicleNumber;
 
-    // Phase 7 — fare fields (all BigDecimal, never double)
+    // Phase 7a fare fields (all BigDecimal, never double)
     private BigDecimal distanceKm;
     private BigDecimal suggestedFare;
     private BigDecimal agreedFare;
+
+    // Phase 7b payout fields
+    private BigDecimal driverPayout;
+    private BigDecimal outstationBata;
+    private String     tollParkingNote;
 
     // --- Getters and Setters ---
 
@@ -93,4 +98,13 @@ public class Booking {
 
     public BigDecimal getAgreedFare()              { return agreedFare; }
     public void       setAgreedFare(BigDecimal v)  { this.agreedFare = v; }
+
+    public BigDecimal getDriverPayout()               { return driverPayout; }
+    public void       setDriverPayout(BigDecimal v)   { this.driverPayout = v; }
+
+    public BigDecimal getOutstationBata()              { return outstationBata; }
+    public void       setOutstationBata(BigDecimal v)  { this.outstationBata = v; }
+
+    public String     getTollParkingNote()              { return tollParkingNote; }
+    public void       setTollParkingNote(String v)      { this.tollParkingNote = v; }
 }

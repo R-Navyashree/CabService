@@ -17,9 +17,9 @@
 
     <!-- Services strip -->
     <section class="services">
+        <div class="service-card">⏱️<span>4 / 8 Hr</span></div>
+        <div class="service-card">📍<span>Short Drop</span></div>
         <div class="service-card">✈️<span>Airport</span></div>
-        <div class="service-card">🏙️<span>Local</span></div>
-        <div class="service-card">➡️<span>One Way</span></div>
         <div class="service-card">🛣️<span>Outstation</span></div>
     </section>
 
@@ -45,13 +45,15 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="tripType">Trip Type *</label>
+                    <label for="tripType">Package *</label>
                     <select id="tripType" name="tripType" required>
                         <option value="">-- Select --</option>
-                        <option value="AIRPORT">Airport</option>
-                        <option value="LOCAL">Local</option>
-                        <option value="ONE_WAY">One Way</option>
+                        <option value="4HR">4 Hour Package</option>
+                        <option value="8HR">8 Hour Package</option>
+                        <option value="SHORT_DROP">Short Drop</option>
                         <option value="OUTSTATION">Outstation</option>
+                        <option value="LOCAL">Local</option>
+                        <option value="AIRPORT_TRANSFER">Airport Transfer</option>
                     </select>
                     <span class="field-error" id="err-tripType"></span>
                 </div>

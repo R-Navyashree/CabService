@@ -10,8 +10,9 @@ import java.util.Set;
 // Returns a list of error messages; an empty list means the input is valid.
 public class BookingValidator {
 
-    public static final Set<String> VALID_TRIP_TYPES =
-            Set.of("AIRPORT", "LOCAL", "ONE_WAY", "OUTSTATION");
+    public static final Set<String> VALID_TRIP_TYPES = Set.of(
+            "4HR", "8HR", "SHORT_DROP", "OUTSTATION", "LOCAL", "AIRPORT_TRANSFER"
+    );
 
     public static final Set<String> VALID_CAR_TYPES =
             Set.of("SEDAN", "SUV", "INNOVA");

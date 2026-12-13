@@ -401,6 +401,7 @@ body {
 .btn-edit          { background: #d1ecf1; color: #0c5460; }
 .btn-assign        { background: #cce5ff; color: #004085; }
 .btn-complete      { background: #d6d8db; color: #1b1e21; }
+.btn-payout        { background: #fff3cd; color: #856404; font-weight: 700; }
 
 /* --- Inline feedback message --- */
 .action-msg {

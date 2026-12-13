@@ -86,7 +86,7 @@
                 <td class="ref-cell">${esc(b.reference)}</td>
                 <td>${esc(b.customerName)}</td>
                 <td>${esc(b.phone)}</td>
-                <td>${esc(b.tripType.replace("_", " "))}</td>
+                <td>${packageLabel(b.tripType)}</td>
                 <td>${esc(b.pickup)}</td>
                 <td>${esc(b.dropLocation)}</td>
                 <td>${formatDt(b.pickupTime)}</td>
@@ -97,6 +97,10 @@
                 <td>${esc(b.vehicleNumber || "—")}</td>
                 <td>${b.distanceKm  != null ? esc(String(b.distanceKm))  : "—"}</td>
                 <td>${b.agreedFare  != null ? "₹\u00A0" + esc(String(b.agreedFare)) : "—"}</td>
+                <td>${b.driverPayout   != null ? "₹\u00A0" + esc(String(b.driverPayout))   : "—"}</td>
+                <td>${b.outstationBata != null ? "₹\u00A0" + esc(String(b.outstationBata)) : "—"}</td>
+                <td>${commission(b)}</td>
+                <td>${esc(b.tollParkingNote || "—")}</td>
                 <td class="action-cell">${buildActions(b)}</td>
             `;
             tbody.appendChild(tr);
@@ -125,6 +129,16 @@
                 openWhatsApp(parseInt(btn.dataset.id), btn.dataset.target);
             });
         });
+
+        tbody.querySelectorAll(".btn-payout").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                const id = parseInt(btn.dataset.id);
+                const booking = bookings.find(bk => bk.id === id);
+                if (booking && typeof window.openPayoutPanel === "function") {
+                    window.openPayoutPanel(booking);
+                }
+            });
+        });
     }
 
     // --- Build action buttons for a row ---
@@ -145,12 +159,21 @@
         if (b.status === "ASSIGNED") {
             parts.push(actionBtn(b.id, "COMPLETED", "Complete", "btn-complete"));
             parts.push(actionBtn(b.id, "CANCELLED", "Cancel",   "btn-cancel-action"));
-            // WhatsApp buttons fetch the message text from the server then open wa.me
             parts.push(
                 `<button class="action-btn btn-whatsapp-driver"   data-id="${b.id}" data-target="driver">📲 Driver</button>`
             );
             parts.push(
                 `<button class="action-btn btn-whatsapp-customer" data-id="${b.id}" data-target="customer">📲 Customer</button>`
+            );
+            parts.push(
+                `<button class="action-btn btn-payout" data-id="${b.id}">₹ Payout</button>`
+            );
+        }
+
+        // Allow payout editing on completed trips too
+        if (b.status === "COMPLETED") {
+            parts.push(
+                `<button class="action-btn btn-payout" data-id="${b.id}">₹ Payout</button>`
             );
         }
 
@@ -208,6 +231,15 @@
             .catch(function () { showActionMsg("Could not load WhatsApp message.", "error"); });
     }
 
+    // Commission = agreed_fare − driver_payout − outstation_bata
+    // Shown only when all three values are present.
+    function commission(b) {
+        if (b.agreedFare == null || b.driverPayout == null) return "—";
+        const bata = b.outstationBata != null ? parseFloat(b.outstationBata) : 0;
+        const comm = parseFloat(b.agreedFare) - parseFloat(b.driverPayout) - bata;
+        return "₹\u00A0" + comm.toFixed(2);
+    }
+
     // --- Summary chips ---
     function renderSummary(bookings) {
         const counts = {};
@@ -250,6 +282,19 @@
             day: "2-digit", month: "short", year: "numeric",
             hour: "2-digit", minute: "2-digit", hour12: false
         });
+    }
+
+    // Package label map — stored value → human label
+    const PACKAGE_LABELS = {
+        "4HR":              "4 Hr Package",
+        "8HR":              "8 Hr Package",
+        "SHORT_DROP":       "Short Drop",
+        "OUTSTATION":       "Outstation",
+        "LOCAL":            "Local",
+        "AIRPORT_TRANSFER": "Airport Transfer"
+    };
+    function packageLabel(code) {
+        return PACKAGE_LABELS[code] || esc(code);
     }
 
     // ================================================================

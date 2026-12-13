@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -154,8 +155,62 @@ public class AdminBookingController {
         }
     }
 
-    // GET /api/admin/bookings/{id}/whatsapp
-    // Returns pre-filled WhatsApp message text for both driver and customer.
+    // PATCH /api/admin/bookings/{id}/payout
+    // Owner sets driver payout, outstation bata, and toll/parking note.
+    // Allowed on ASSIGNED or COMPLETED bookings.
+    // All money parsed as BigDecimal — never double.
+    @PatchMapping("/bookings/{id}/payout")
+    public ResponseEntity<Map<String, String>> setPayout(
+            @PathVariable long id,
+            @RequestBody PayoutRequest req) {
+
+        Booking booking = bookingRepo.findById(id);
+        if (booking == null)
+            return ResponseEntity.status(404).body(Map.of("error", "Booking not found."));
+
+        String status = booking.getStatus();
+        if (!"ASSIGNED".equals(status) && !"COMPLETED".equals(status))
+            return ResponseEntity.badRequest().body(Map.of(
+                "error", "Payout can only be set on ASSIGNED or COMPLETED bookings."));
+
+        // Validate and parse driverPayout (required)
+        List<String> errors = new ArrayList<>();
+        BigDecimal driverPayout  = parseMoney(req.getDriverPayout(),   "Driver payout", true,  errors);
+        BigDecimal outstationBata = parseMoney(req.getOutstationBata(), "Outstation bata", false, errors);
+
+        // Validate note length
+        String note = req.getTollParkingNote();
+        if (note != null && note.length() > 255)
+            errors.add("Note must be 255 characters or fewer.");
+
+        if (!errors.isEmpty())
+            return ResponseEntity.badRequest().body(Map.of("error", String.join(" ", errors)));
+
+        bookingRepo.updatePayout(id, driverPayout, outstationBata,
+                                 note != null && note.isBlank() ? null : note);
+        return ResponseEntity.ok(Map.of("message", "Payout saved."));
+    }
+
+    // Parse a money string to BigDecimal.
+    // required=true means a null/blank value is an error.
+    // Never uses Double.parseDouble.
+    private BigDecimal parseMoney(String raw, String label, boolean required, List<String> errors) {
+        if (raw == null || raw.isBlank()) {
+            if (required) errors.add(label + " is required.");
+            return null;
+        }
+        try {
+            BigDecimal v = new BigDecimal(raw.trim());
+            if (v.compareTo(BigDecimal.ZERO) < 0)
+                errors.add(label + " cannot be negative.");
+            return v;
+        } catch (NumberFormatException e) {
+            errors.add(label + " must be a valid number.");
+            return null;
+        }
+    }
+
+    // GET /api/admin/bookings/{id}/whatsapp    // Returns pre-filled WhatsApp message text for both driver and customer.
     @GetMapping("/bookings/{id}/whatsapp")
     public ResponseEntity<Map<String, String>> whatsappMessages(@PathVariable long id) {
         Booking b = bookingRepo.findById(id);

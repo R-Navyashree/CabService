@@ -58,13 +58,15 @@
                         <input type="tel" id="abPhone" placeholder="10 digits" maxlength="10" />
                     </div>
                     <div class="form-group">
-                        <label>Trip Type *</label>
+                        <label>Package *</label>
                         <select id="abTripType">
                             <option value="">-- Select --</option>
-                            <option value="AIRPORT">Airport</option>
-                            <option value="LOCAL">Local</option>
-                            <option value="ONE_WAY">One Way</option>
+                            <option value="4HR">4 Hour Package</option>
+                            <option value="8HR">8 Hour Package</option>
+                            <option value="SHORT_DROP">Short Drop</option>
                             <option value="OUTSTATION">Outstation</option>
+                            <option value="LOCAL">Local</option>
+                            <option value="AIRPORT_TRANSFER">Airport Transfer</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -142,6 +144,10 @@
                                 <th>Vehicle</th>
                                 <th>Dist&nbsp;km</th>
                                 <th>Agreed&nbsp;₹</th>
+                                <th>Driver Pay&nbsp;₹</th>
+                                <th>Bata&nbsp;₹</th>
+                                <th>Commission&nbsp;₹</th>
+                                <th>Note</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -301,10 +307,12 @@
                         <label>Trip Type *</label>
                         <select id="rateTripType">
                             <option value="">-- Select --</option>
-                            <option value="AIRPORT">Airport</option>
-                            <option value="LOCAL">Local</option>
-                            <option value="ONE_WAY">One Way</option>
+                            <option value="4HR">4 Hour Package</option>
+                            <option value="8HR">8 Hour Package</option>
+                            <option value="SHORT_DROP">Short Drop</option>
                             <option value="OUTSTATION">Outstation</option>
+                            <option value="LOCAL">Local</option>
+                            <option value="AIRPORT_TRANSFER">Airport Transfer</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -354,5 +362,6 @@
     <script src="/admin/drivers-vehicles.js"></script>
     <script src="/admin/assign.js"></script>
     <script src="/admin/rates.js"></script>
+    <script src="/admin/payout.js"></script>
 </body>
 </html>
