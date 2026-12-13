@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # LnT RideDesk
 
 A booking and trip management system for a Bangalore cab business.
@@ -338,3 +339,6 @@ For a small real business moving beyond the free tier, a $5/month Railway Starte
 ## Licence
 
 MIT — use freely, no warranty.
+=======
+# CabService
+>>>>>>> f544554246bf59297999ce23b9cfeead9acc28a2

@@ -529,3 +529,12 @@ body {
 }
 
 .btn-cancel-sm:hover { border-color: #888; color: #222; }
+
+/* --- Rates tab --- */
+.rate-formula-hint {
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 10px;
+    font-style: italic;
+}
+
