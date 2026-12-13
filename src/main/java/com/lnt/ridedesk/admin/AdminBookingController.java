@@ -7,6 +7,7 @@ import com.lnt.ridedesk.booking.StatusTransition;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -24,18 +25,46 @@ public class AdminBookingController {
     private final AdminDriverRepository  driverRepo;
     private final AdminVehicleRepository vehicleRepo;
     private final AssignmentService      assignmentService;
-    private final BookingRepository      publicBookingRepo; // for generateReference() and save()
+    private final BookingRepository      publicBookingRepo;
+    private final FareService            fareService;
 
     public AdminBookingController(AdminBookingRepository bookingRepo,
                                   AdminDriverRepository driverRepo,
                                   AdminVehicleRepository vehicleRepo,
                                   AssignmentService assignmentService,
-                                  BookingRepository publicBookingRepo) {
+                                  BookingRepository publicBookingRepo,
+                                  FareService fareService) {
         this.bookingRepo       = bookingRepo;
         this.driverRepo        = driverRepo;
         this.vehicleRepo       = vehicleRepo;
         this.assignmentService = assignmentService;
         this.publicBookingRepo = publicBookingRepo;
+        this.fareService       = fareService;
+    }
+
+    // GET /api/admin/bookings/fare-estimate?carType=SEDAN&tripType=AIRPORT&distanceKm=42
+    // Returns the suggested fare based on the rates table. Owner-only.
+    @GetMapping("/bookings/fare-estimate")
+    public ResponseEntity<Map<String, Object>> fareEstimate(
+            @RequestParam String carType,
+            @RequestParam String tripType,
+            @RequestParam String distanceKm) {
+        try {
+            BigDecimal distance = new BigDecimal(distanceKm.trim());
+            FareService.FareEstimate estimate = fareService.estimate(carType, tripType, distance);
+            Rate r = estimate.rate();
+            return ResponseEntity.ok(Map.of(
+                "suggestedFare", estimate.suggestedFare(),
+                "baseFare",      r.getBaseFare(),
+                "perKmRate",     r.getPerKmRate(),
+                "minFare",       r.getMinFare()
+            ));
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "distanceKm must be a valid number."));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     // GET /api/admin/bookings?status=REQUESTED&date=2026-12-11

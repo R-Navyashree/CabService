@@ -1,5 +1,6 @@
 package com.lnt.ridedesk.booking;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 // Represents one row in the bookings table.
@@ -25,6 +26,11 @@ public class Booking {
     // Display-only fields joined from drivers and vehicles tables (not stored in bookings)
     private String driverName;
     private String vehicleNumber;
+
+    // Phase 7 — fare fields (all BigDecimal, never double)
+    private BigDecimal distanceKm;
+    private BigDecimal suggestedFare;
+    private BigDecimal agreedFare;
 
     // --- Getters and Setters ---
 
@@ -78,4 +84,13 @@ public class Booking {
 
     public String getVehicleNumber() { return vehicleNumber; }
     public void setVehicleNumber(String vehicleNumber) { this.vehicleNumber = vehicleNumber; }
+
+    public BigDecimal getDistanceKm()              { return distanceKm; }
+    public void       setDistanceKm(BigDecimal v)  { this.distanceKm = v; }
+
+    public BigDecimal getSuggestedFare()               { return suggestedFare; }
+    public void       setSuggestedFare(BigDecimal v)   { this.suggestedFare = v; }
+
+    public BigDecimal getAgreedFare()              { return agreedFare; }
+    public void       setAgreedFare(BigDecimal v)  { this.agreedFare = v; }
 }

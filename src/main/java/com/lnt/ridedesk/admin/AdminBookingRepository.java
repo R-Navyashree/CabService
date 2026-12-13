@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -28,6 +29,7 @@ public class AdminBookingRepository {
                        b.trip_type, b.pickup, b.drop_location,
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
+                       b.distance_km, b.suggested_fare, b.agreed_fare,
                        d.name AS driver_name, v.number AS vehicle_number
                 FROM bookings b
                 LEFT JOIN drivers d ON b.driver_id = d.id
@@ -65,6 +67,7 @@ public class AdminBookingRepository {
                        b.trip_type, b.pickup, b.drop_location,
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
+                       b.distance_km, b.suggested_fare, b.agreed_fare,
                        d.name AS driver_name, v.number AS vehicle_number
                 FROM bookings b
                 LEFT JOIN drivers d ON b.driver_id = d.id
@@ -87,6 +90,7 @@ public class AdminBookingRepository {
                        b.trip_type, b.pickup, b.drop_location,
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
+                       b.distance_km, b.suggested_fare, b.agreed_fare,
                        d.name AS driver_name, v.number AS vehicle_number
                 FROM bookings b
                 LEFT JOIN drivers d ON b.driver_id = d.id
@@ -127,15 +131,22 @@ public class AdminBookingRepository {
         return count == null ? 0 : count;
     }
 
-    // Sets driver, vehicle, end time and flips status to ASSIGNED in one UPDATE.
-    public void updateAssignment(long id, long driverId, long vehicleId, LocalDateTime endTime) {
+    // Sets driver, vehicle, end time, distance and fares; flips status to ASSIGNED.
+    public void updateAssignment(long id, long driverId, long vehicleId,
+                                 LocalDateTime endTime,
+                                 BigDecimal distanceKm,
+                                 BigDecimal suggestedFare,
+                                 BigDecimal agreedFare) {
         jdbc.update(
             """
             UPDATE bookings
-               SET driver_id = ?, vehicle_id = ?, expected_end_time = ?, status = 'ASSIGNED'
+               SET driver_id = ?, vehicle_id = ?, expected_end_time = ?, status = 'ASSIGNED',
+                   distance_km = ?, suggested_fare = ?, agreed_fare = ?
              WHERE id = ?
             """,
-            driverId, vehicleId, endTime, id
+            driverId, vehicleId, endTime,
+            distanceKm, suggestedFare, agreedFare,
+            id
         );
     }
 
@@ -175,6 +186,11 @@ public class AdminBookingRepository {
             // Extra display fields joined from drivers and vehicles
             b.setDriverName(rs.getString("driver_name"));
             b.setVehicleNumber(rs.getString("vehicle_number"));
+
+            // Phase 7 fare fields (BigDecimal — null-safe via getBigDecimal)
+            b.setDistanceKm(rs.getBigDecimal("distance_km"));
+            b.setSuggestedFare(rs.getBigDecimal("suggested_fare"));
+            b.setAgreedFare(rs.getBigDecimal("agreed_fare"));
 
             return b;
         }

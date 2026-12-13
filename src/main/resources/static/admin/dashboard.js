@@ -95,6 +95,8 @@
                 <td><span class="status-badge status-${b.status.toLowerCase()}">${esc(b.status)}</span></td>
                 <td>${esc(b.driverName   || "—")}</td>
                 <td>${esc(b.vehicleNumber || "—")}</td>
+                <td>${b.distanceKm  != null ? esc(String(b.distanceKm))  : "—"}</td>
+                <td>${b.agreedFare  != null ? "₹\u00A0" + esc(String(b.agreedFare)) : "—"}</td>
                 <td class="action-cell">${buildActions(b)}</td>
             `;
             tbody.appendChild(tr);

@@ -27,6 +27,23 @@
                 <input type="datetime-local" id="assignEndTime" />
             </div>
         </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Distance (km)</label>
+                <input type="number" id="assignDistance" min="0.1" step="0.1" placeholder="e.g. 42.5" />
+            </div>
+            <div class="form-group" style="align-self:flex-end;">
+                <button class="btn-filter" id="getEstimateBtn" type="button">Get Estimate</button>
+            </div>
+            <div class="form-group">
+                <label>Suggested Fare ₹</label>
+                <input type="text" id="assignSuggested" readonly placeholder="—" style="background:#f8f9ff;" />
+            </div>
+            <div class="form-group">
+                <label>Agreed Fare ₹</label>
+                <input type="number" id="assignAgreedFare" min="0" step="0.01" placeholder="e.g. 650.00" />
+            </div>
+        </div>
         <div class="form-error" id="assignError"></div>
         <div class="form-actions">
             <button class="btn-primary-sm" id="assignSaveBtn">Assign</button>
@@ -41,6 +58,41 @@
     document.getElementById("assignCancelBtn").addEventListener("click", closePanel);
     document.getElementById("assignSaveBtn").addEventListener("click", submitAssignment);
 
+    // --- Get fare estimate ---
+    document.getElementById("getEstimateBtn").addEventListener("click", function () {
+        if (!currentBooking) return;
+        const distance = document.getElementById("assignDistance").value.trim();
+        const suggested = document.getElementById("assignSuggested");
+        suggested.value = "…";
+
+        if (!distance || isNaN(distance) || parseFloat(distance) <= 0) {
+            suggested.value = "Enter a valid distance first.";
+            return;
+        }
+
+        fetch(
+            "/api/admin/bookings/fare-estimate" +
+            "?carType=" + encodeURIComponent(currentBooking.carType) +
+            "&tripType=" + encodeURIComponent(currentBooking.tripType) +
+            "&distanceKm=" + encodeURIComponent(distance),
+            { credentials: "same-origin" }
+        )
+        .then(r => r.json())
+        .then(function (data) {
+            if (data.error) {
+                suggested.value = data.error;
+            } else {
+                suggested.value = data.suggestedFare;
+                // Pre-fill agreed fare with the suggestion — owner can override
+                const agreedInput = document.getElementById("assignAgreedFare");
+                if (!agreedInput.value) {
+                    agreedInput.value = data.suggestedFare;
+                }
+            }
+        })
+        .catch(function () { suggested.value = "Could not fetch estimate."; });
+    });
+
     // Called by dashboard.js when the Assign button on a row is clicked
     window.openAssignPanel = function (booking) {
         currentBooking = booking;
@@ -51,8 +103,13 @@
         const endInput = document.getElementById("assignEndTime");
         endInput.value = "";
         endInput.min   = booking.pickupTime
-            ? booking.pickupTime.substring(0, 16)   // "2026-12-15T06:00"
+            ? booking.pickupTime.substring(0, 16)
             : "";
+
+        // Clear fare fields
+        document.getElementById("assignDistance").value   = "";
+        document.getElementById("assignSuggested").value  = "";
+        document.getElementById("assignAgreedFare").value = "";
 
         loadDrivers();
         loadVehicles(booking.carType);
@@ -142,7 +199,9 @@
             body: JSON.stringify({
                 driverId:        parseInt(driverId),
                 vehicleId:       parseInt(vehicleId),
-                expectedEndTime: endTime          // "2026-12-15T14:00"
+                expectedEndTime: endTime,
+                distanceKm:      document.getElementById("assignDistance").value.trim()   || null,
+                agreedFare:      document.getElementById("assignAgreedFare").value.trim() || null
             })
         })
         .then(function (r) {

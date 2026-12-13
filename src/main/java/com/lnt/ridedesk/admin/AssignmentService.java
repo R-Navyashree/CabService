@@ -4,6 +4,7 @@ import com.lnt.ridedesk.booking.Booking;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 
@@ -13,13 +14,16 @@ public class AssignmentService {
     private final AdminBookingRepository bookingRepo;
     private final AdminDriverRepository  driverRepo;
     private final AdminVehicleRepository vehicleRepo;
+    private final FareService            fareService;
 
     public AssignmentService(AdminBookingRepository bookingRepo,
                              AdminDriverRepository driverRepo,
-                             AdminVehicleRepository vehicleRepo) {
+                             AdminVehicleRepository vehicleRepo,
+                             FareService fareService) {
         this.bookingRepo = bookingRepo;
         this.driverRepo  = driverRepo;
         this.vehicleRepo = vehicleRepo;
+        this.fareService = fareService;
     }
 
     // All validation, locking and saving happen inside a single transaction.
@@ -43,8 +47,16 @@ public class AssignmentService {
             throw new IllegalArgumentException("Invalid end time format. Use YYYY-MM-DDTHH:MM.");
         }
 
+        // --- Parse optional fare fields (BigDecimal — never double) ---
+        BigDecimal distanceKm   = parseMoney(req.getDistanceKm(),  "Distance");
+        BigDecimal agreedFare   = parseMoney(req.getAgreedFare(),  "Agreed fare");
+
+        if (distanceKm != null && distanceKm.compareTo(BigDecimal.ZERO) <= 0)
+            throw new IllegalArgumentException("Distance must be greater than zero.");
+        if (agreedFare != null && agreedFare.compareTo(BigDecimal.ZERO) < 0)
+            throw new IllegalArgumentException("Agreed fare cannot be negative.");
+
         // --- Lock and load the booking row ---
-        // FOR UPDATE prevents another transaction from changing this booking concurrently.
         Booking booking = bookingRepo.findByIdForUpdate(bookingId);
         if (booking == null)
             throw new IllegalArgumentException("Booking not found.");
@@ -54,8 +66,6 @@ public class AssignmentService {
             throw new IllegalArgumentException("Expected end time must be after pickup time.");
 
         // --- Lock the driver row ---
-        // FOR UPDATE means: if another transaction is assigning this driver right now,
-        // this line blocks until that transaction finishes.
         Driver driver = driverRepo.findByIdForUpdate(req.getDriverId());
         if (driver == null)
             throw new IllegalArgumentException("Driver not found.");
@@ -78,27 +88,48 @@ public class AssignmentService {
         }
 
         // --- Overlap check for driver ---
-        // Counts other ACCEPTED or ASSIGNED trips for this driver whose window overlaps.
         int driverClash = bookingRepo.countDriverOverlaps(
             driver.getId(), booking.getPickupTime(), endTime, bookingId
         );
-        if (driverClash > 0) {
+        if (driverClash > 0)
             throw new IllegalArgumentException(
-                "Driver " + driver.getName() + " already has a trip during that time."
-            );
-        }
+                "Driver " + driver.getName() + " already has a trip during that time.");
 
         // --- Overlap check for vehicle ---
         int vehicleClash = bookingRepo.countVehicleOverlaps(
             vehicle.getId(), booking.getPickupTime(), endTime, bookingId
         );
-        if (vehicleClash > 0) {
+        if (vehicleClash > 0)
             throw new IllegalArgumentException(
-                "Vehicle " + vehicle.getNumber() + " is already assigned during that time."
-            );
+                "Vehicle " + vehicle.getNumber() + " is already assigned during that time.");
+
+        // --- Calculate suggested fare if distance was provided ---
+        BigDecimal suggestedFare = null;
+        if (distanceKm != null) {
+            try {
+                suggestedFare = fareService.estimate(
+                    booking.getCarType(), booking.getTripType(), distanceKm
+                ).suggestedFare();
+            } catch (IllegalArgumentException e) {
+                // No rate set for this combination — suggested fare stays null, that is fine
+            }
         }
 
-        // --- All checks passed — save the assignment ---
-        bookingRepo.updateAssignment(bookingId, driver.getId(), vehicle.getId(), endTime);
+        // --- Save the assignment ---
+        bookingRepo.updateAssignment(bookingId, driver.getId(), vehicle.getId(),
+                                     endTime, distanceKm, suggestedFare, agreedFare);
+    }
+
+    // Parses a nullable decimal string to BigDecimal.
+    // Throws IllegalArgumentException if the string is present but not a valid number.
+    // Never uses Double.parseDouble.
+    private BigDecimal parseMoney(String raw, String fieldName) {
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return new BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(
+                fieldName + " must be a valid number (e.g. 42.5 or 650.00).");
+        }
     }
 }

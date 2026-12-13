@@ -24,6 +24,7 @@
         <button class="tab-btn active" data-tab="bookings">📋 Bookings</button>
         <button class="tab-btn"        data-tab="drivers">🧑‍✈️ Drivers</button>
         <button class="tab-btn"        data-tab="vehicles">🚗 Vehicles</button>
+        <button class="tab-btn"        data-tab="rates">💰 Rates</button>
     </nav>
 
     <main class="dash-main">
@@ -139,6 +140,8 @@
                                 <th>Status</th>
                                 <th>Driver</th>
                                 <th>Vehicle</th>
+                                <th>Dist&nbsp;km</th>
+                                <th>Agreed&nbsp;₹</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -274,10 +277,82 @@
             </div>
         </section>
 
+        <!-- ===================== RATES TAB ===================== -->
+        <section id="tab-rates" class="tab-panel" style="display:none;">
+
+            <div class="panel-header">
+                <h2>Rates</h2>
+                <button class="btn-add" id="addRateBtn">+ Set Rate</button>
+            </div>
+
+            <div class="inline-form" id="rateForm" style="display:none;">
+                <h3 id="rateFormTitle">Set Rate</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Car Type *</label>
+                        <select id="rateCarType">
+                            <option value="">-- Select --</option>
+                            <option value="SEDAN">Sedan</option>
+                            <option value="SUV">SUV</option>
+                            <option value="INNOVA">Innova</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Trip Type *</label>
+                        <select id="rateTripType">
+                            <option value="">-- Select --</option>
+                            <option value="AIRPORT">Airport</option>
+                            <option value="LOCAL">Local</option>
+                            <option value="ONE_WAY">One Way</option>
+                            <option value="OUTSTATION">Outstation</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Base Fare ₹ *</label>
+                        <input type="number" id="rateBaseFare" min="0" step="0.01" placeholder="e.g. 100.00" />
+                    </div>
+                    <div class="form-group">
+                        <label>Per-km Rate ₹ *</label>
+                        <input type="number" id="ratePerKm" min="0" step="0.01" placeholder="e.g. 14.00" />
+                    </div>
+                    <div class="form-group">
+                        <label>Minimum Fare ₹ *</label>
+                        <input type="number" id="rateMinFare" min="0" step="0.01" placeholder="e.g. 150.00" />
+                    </div>
+                </div>
+                <p class="rate-formula-hint">
+                    Suggested fare = MAX(minimum fare,&nbsp; base fare + distance × per-km rate)
+                </p>
+                <div class="form-error" id="rateFormError"></div>
+                <div class="form-actions">
+                    <button class="btn-primary-sm" id="rateSaveBtn">Save Rate</button>
+                    <button class="btn-cancel-sm"  id="rateCancelBtn">Cancel</button>
+                </div>
+            </div>
+
+            <div id="ratesLoading" class="loading-msg">Loading rates…</div>
+            <div class="table-wrapper">
+                <table class="bookings-table" id="ratesTable" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th>Car Type</th>
+                            <th>Trip Type</th>
+                            <th>Base Fare ₹</th>
+                            <th>Per-km ₹</th>
+                            <th>Min Fare ₹</th>
+                            <th>Edit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ratesBody"></tbody>
+                </table>
+            </div>
+        </section>
+
     </main>
 
     <script src="/admin/dashboard.js"></script>
     <script src="/admin/drivers-vehicles.js"></script>
     <script src="/admin/assign.js"></script>
+    <script src="/admin/rates.js"></script>
 </body>
 </html>
