@@ -245,7 +245,7 @@
                 </div>
                 <div class="booking-row-cell booking-trip-cell">
                     <span class="booking-cell-label">Trip / route</span>
-                    <strong>${packageLabel(b.tripType)} · ${esc(b.carType || "Car not selected")}</strong>
+                    <strong>${packageLabel(b.tripType)} · ${esc(b.carType ? window.vehicleTypeLabel(b.carType) : "Car not selected")}</strong>
                     <span class="booking-route" title="${esc(route)}">${esc(route)}</span>
                 </div>
                 <div class="booking-row-cell">
@@ -584,7 +584,17 @@
         document.getElementById("abName").value = booking.customerName || "";
         document.getElementById("abPhone").value = booking.phone || "";
         document.getElementById("abTripType").value = booking.tripType || "";
-        document.getElementById("abCarType").value = booking.carType || "";
+        const carTypeSelect = document.getElementById("abCarType");
+        const existingCarOption = Array.from(carTypeSelect.options)
+            .find(option => option.value === booking.carType);
+        if (!existingCarOption && booking.carType) {
+            const option = document.createElement("option");
+            option.value = booking.carType;
+            option.textContent = window.vehicleTypeLabel(booking.carType) + " (existing booking)";
+            option.dataset.legacy = "true";
+            carTypeSelect.add(option);
+        }
+        carTypeSelect.value = booking.carType || "";
         document.getElementById("abPickup").value = booking.pickup || "";
         document.getElementById("abDrop").value = booking.dropLocation || "";
         document.getElementById("abPickupTime").value = "";
@@ -705,6 +715,7 @@
                 // Reset form fields
                 ["abSource","abName","abPhone","abTripType","abCarType","abPickup","abDrop","abPickupTime"]
                     .forEach(id => { document.getElementById(id).value = ""; });
+                document.querySelectorAll("#abCarType option[data-legacy]").forEach(option => option.remove());
                 addBookingForm.style.display = "none";
                 showActionMsg("Booking " + result.data.reference + " added.", "success");
                 loadBookings();

@@ -1,5 +1,6 @@
 package com.lnt.ridedesk.admin;
 
+import com.lnt.ridedesk.booking.VehicleTypes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +16,6 @@ import java.util.Set;
 @RequestMapping("/api/admin/rates")
 public class RateController {
 
-    private static final Set<String> VALID_CAR_TYPES  = Set.of("SEDAN", "SUV", "INNOVA");
     private static final Set<String> VALID_TRIP_TYPES =
             Set.of("AIRPORT", "LOCAL", "ONE_WAY", "OUTSTATION");
 
@@ -40,8 +40,8 @@ public class RateController {
         String carType  = body.get("carType");
         String tripType = body.get("tripType");
 
-        if (blank(carType)  || !VALID_CAR_TYPES.contains(carType.toUpperCase()))
-            errors.add("Car type must be SEDAN, SUV or INNOVA.");
+        if (blank(carType) || !VehicleTypes.isValid(carType))
+            errors.add("Choose a supported car type.");
         if (blank(tripType) || !VALID_TRIP_TYPES.contains(tripType.toUpperCase()))
             errors.add("Trip type must be AIRPORT, LOCAL, ONE_WAY or OUTSTATION.");
 

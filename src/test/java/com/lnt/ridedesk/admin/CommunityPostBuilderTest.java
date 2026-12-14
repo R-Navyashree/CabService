@@ -31,7 +31,7 @@ class CommunityPostBuilderTest {
         assertTrue(post.contains("Pickup area: Indiranagar"));
         assertTrue(post.contains("Drop area: Airport"));
         assertTrue(post.contains("Date and time: 20 Dec 2026, 07:30 PM"));
-        assertTrue(post.contains("Car type: SEDAN"));
+        assertTrue(post.contains("Car type: Sedan"));
         assertTrue(post.contains("Driver payout: ₹600.00"));
         assertTrue(post.contains("Outstation bata: ₹75.00"));
         assertTrue(post.contains("Toll/parking note: Toll and parking billed separately"));

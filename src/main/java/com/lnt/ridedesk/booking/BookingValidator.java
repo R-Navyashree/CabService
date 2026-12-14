@@ -14,8 +14,7 @@ public class BookingValidator {
             "4HR", "8HR", "SHORT_DROP", "OUTSTATION", "LOCAL", "AIRPORT_TRANSFER"
     );
 
-    public static final Set<String> VALID_CAR_TYPES =
-            Set.of("SEDAN", "SUV", "INNOVA");
+    public static final Set<String> VALID_CAR_TYPES = VehicleTypes.VALID_TYPES;
 
     // Validates fields common to both booking sources.
     // Returns error messages; empty list = valid.
@@ -47,7 +46,7 @@ public class BookingValidator {
         if (!blank(tripType) && !VALID_TRIP_TYPES.contains(tripType))
             errors.add("Invalid trip type.");
 
-        if (!blank(carType) && !VALID_CAR_TYPES.contains(carType))
+        if (!blank(carType) && !VehicleTypes.isValid(carType))
             errors.add("Invalid car type.");
 
         if (!blank(pickupTime)) {

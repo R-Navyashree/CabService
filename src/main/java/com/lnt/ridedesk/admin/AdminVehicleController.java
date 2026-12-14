@@ -1,5 +1,6 @@
 package com.lnt.ridedesk.admin;
 
+import com.lnt.ridedesk.booking.VehicleTypes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -8,13 +9,10 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @RestController
 @RequestMapping("/api/admin/vehicles")
 public class AdminVehicleController {
-
-    private static final Set<String> VALID_CAR_TYPES = Set.of("SEDAN", "SUV", "INNOVA");
 
     private final AdminVehicleRepository repository;
 
@@ -69,8 +67,8 @@ public class AdminVehicleController {
         if (blank(body.get("number")))          errors.add("Number plate is required.");
         if (blank(body.get("model")))           errors.add("Model is required.");
         if (blank(body.get("carType")))         errors.add("Car type is required.");
-        else if (!VALID_CAR_TYPES.contains(body.get("carType").toUpperCase()))
-                                                errors.add("Car type must be SEDAN, SUV or INNOVA.");
+        else if (!VehicleTypes.isValid(body.get("carType")))
+                                                errors.add("Choose a supported car type.");
         if (blank(body.get("insuranceExpiry"))) errors.add("Insurance expiry is required.");
         else {
             try { LocalDate.parse(body.get("insuranceExpiry")); }

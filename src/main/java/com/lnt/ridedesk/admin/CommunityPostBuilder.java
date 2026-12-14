@@ -1,6 +1,7 @@
 package com.lnt.ridedesk.admin;
 
 import com.lnt.ridedesk.booking.Booking;
+import com.lnt.ridedesk.booking.VehicleTypes;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -44,7 +45,7 @@ public final class CommunityPostBuilder {
                 "Pickup area: " + valueOrNotSet(booking.getPickup()),
                 "Drop area: " + valueOrNotSet(booking.getDropLocation()),
                 "Date and time: " + pickupTime,
-                "Car type: " + valueOrNotSet(booking.getCarType()),
+                "Car type: " + VehicleTypes.labelFor(booking.getCarType()),
                 "Driver payout: " + payout,
                 "Outstation bata: " + bata,
                 "Toll/parking note: " + tollParkingNote);

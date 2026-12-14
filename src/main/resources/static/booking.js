@@ -3,6 +3,26 @@
 (function () {
     "use strict";
 
+    const revealElements = document.querySelectorAll("[data-reveal]");
+    if (typeof window.IntersectionObserver === "function") {
+        document.documentElement.classList.add("js-motion");
+        const revealObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("is-visible");
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: "0px 0px -24px 0px" });
+
+        revealElements.forEach(function (element, index) {
+            element.style.setProperty("--reveal-delay", `${(index % 3) * 80}ms`);
+            revealObserver.observe(element);
+        });
+    } else {
+        revealElements.forEach(element => element.classList.add("is-visible"));
+    }
+
     const form       = document.getElementById("bookingForm");
     const submitBtn  = document.getElementById("submitBtn");
     const formError  = document.getElementById("form-error");
@@ -11,6 +31,39 @@
     const referenceDisplay = document.getElementById("referenceDisplay");
     const whatsappBtn    = document.getElementById("whatsappBtn");
     const newBookingBtn  = document.getElementById("newBookingBtn");
+    const contactFallback = document.getElementById("contactFallback");
+
+    document.querySelectorAll("[data-trip-type]").forEach(function (link) {
+        link.addEventListener("click", function () {
+            document.getElementById("tripType").value = link.dataset.tripType;
+            if (link.dataset.carType) {
+                document.getElementById("carType").value = link.dataset.carType;
+            }
+        });
+    });
+
+    const businessWhatsAppLinks = document.querySelectorAll("[data-business-whatsapp]");
+    if (businessWhatsAppLinks.length > 0) {
+        fetch("/api/config", { credentials: "same-origin" })
+            .then(function (response) {
+                if (!response.ok) throw new Error("Could not load contact details.");
+                return response.json();
+            })
+            .then(function (config) {
+                const number = String(config.whatsappNumber || "").replace(/\D/g, "");
+                if (!number) throw new Error("WhatsApp contact is not configured.");
+                businessWhatsAppLinks.forEach(function (link) {
+                    link.href = "https://wa.me/" + number;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.style.display = "inline-flex";
+                });
+            })
+            .catch(function () {
+                contactFallback.textContent =
+                    "WhatsApp contact is unavailable right now. You can still send a booking request above.";
+            });
+    }
 
     // Set the datetime-local minimum to right now so past times are blocked in the picker
     const pickupTimeInput = document.getElementById("pickupTime");
@@ -110,7 +163,7 @@
             `Pickup: ${data.pickup}`,
             `Drop: ${data.dropLocation}`,
             `Date & Time: ${dateTime}`,
-            `Car: ${data.carType}`,
+            `Car: ${window.vehicleTypeLabel(data.carType)}`,
         ].join("\n");
     }
 

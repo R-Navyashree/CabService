@@ -40,7 +40,7 @@
                 ratesTable.style.display = "table";
                 ratesBody.innerHTML = rates.map(function (r) {
                     return `<tr>
-                        <td>${esc(r.carType)}</td>
+                        <td>${esc(window.vehicleTypeLabel(r.carType))}</td>
                         <td>${esc(r.tripType.replace("_", " "))}</td>
                         <td>₹ ${esc(String(r.baseFare))}</td>
                         <td>₹ ${esc(String(r.perKmRate))}</td>
@@ -77,7 +77,7 @@
             document.getElementById("rateBaseFare").value = rate.baseFare;
             document.getElementById("ratePerKm").value    = rate.perKmRate;
             document.getElementById("rateMinFare").value  = rate.minFare;
-            rateFormTitle.textContent = "Edit Rate — " + rate.carType + " / " + rate.tripType.replace("_", " ");
+            rateFormTitle.textContent = "Edit Rate — " + window.vehicleTypeLabel(rate.carType) + " / " + rate.tripType.replace("_", " ");
         } else {
             document.getElementById("rateCarType").value  = "";
             document.getElementById("rateTripType").value = "";

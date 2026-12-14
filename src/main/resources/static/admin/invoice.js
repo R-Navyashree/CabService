@@ -40,7 +40,7 @@
             <p>${escapeHtml(invoice.businessContact || "")}</p>
             <h2>Invoice ${escapeHtml(invoice.invoiceNumber)}</h2>
             <p><strong>Customer:</strong> ${escapeHtml(invoice.customerName)}</p>
-            <p><strong>Trip:</strong> ${escapeHtml(invoice.tripType)} · ${escapeHtml(invoice.carType)}</p>
+            <p><strong>Trip:</strong> ${escapeHtml(invoice.tripType)} · ${escapeHtml(window.vehicleTypeLabel(invoice.carType))}</p>
             <p><strong>Pickup:</strong> ${escapeHtml(invoice.pickup)}</p>
             <p><strong>Drop:</strong> ${escapeHtml(invoice.dropLocation)}</p>
             <p><strong>Date &amp; time:</strong> ${escapeHtml(invoice.pickupTime || "—")}</p>
