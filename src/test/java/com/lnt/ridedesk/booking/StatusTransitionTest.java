@@ -23,4 +23,15 @@ class StatusTransitionTest {
         assertFalse(StatusTransition.canTransition("REJECTED", "POSTED"));
         assertFalse(StatusTransition.canTransition(null, "POSTED"));
     }
+
+    @Test
+    void allowsCustomerCancellationOnlyBeforeOrAfterAssignmentUntilCompletion() {
+        assertTrue(StatusTransition.canCustomerCancel("REQUESTED"));
+        assertTrue(StatusTransition.canCustomerCancel("ACCEPTED"));
+        assertTrue(StatusTransition.canCustomerCancel("POSTED"));
+        assertTrue(StatusTransition.canCustomerCancel("ASSIGNED"));
+        assertFalse(StatusTransition.canCustomerCancel("REJECTED"));
+        assertFalse(StatusTransition.canCustomerCancel("COMPLETED"));
+        assertFalse(StatusTransition.canCustomerCancel("CANCELLED"));
+    }
 }

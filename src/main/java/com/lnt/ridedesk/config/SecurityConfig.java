@@ -65,9 +65,11 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // --- Public routes (customer side) ---
                 .requestMatchers("/", "/index.html", "/style.css", "/booking.js",
+                        "/vehicle-types.js", "/lnt-travels-logo.jpg",
                         "/booking-status", "/booking-status.html", "/status.js",
                         "/feedback/**", "/feedback.html", "/feedback.js").permitAll()
                 .requestMatchers("/api/bookings", "/api/public/booking-status",
+                        "/api/public/booking-status/cancel",
                         "/api/feedback/**").permitAll()
                 .requestMatchers("/api/config").permitAll()
 

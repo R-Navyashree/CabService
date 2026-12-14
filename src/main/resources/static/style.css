@@ -509,7 +509,8 @@ summary:focus-visible {
 }
 
 .form-group input,
-.form-group select {
+.form-group select,
+.form-group textarea {
     width: 100%;
     min-height: 43px;
     padding: 10px 11px;
@@ -521,12 +522,17 @@ summary:focus-visible {
     transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
+.form-group textarea {
+    resize: vertical;
+}
+
 .form-group input::placeholder {
     color: #9aa6ad;
 }
 
 .form-group input:focus,
-.form-group select:focus {
+.form-group select:focus,
+.form-group textarea:focus {
     border-color: #648c79;
     outline: none;
     background: #fff;
@@ -534,7 +540,8 @@ summary:focus-visible {
 }
 
 .form-group input.invalid,
-.form-group select.invalid {
+.form-group select.invalid,
+.form-group textarea.invalid {
     border-color: var(--danger);
 }
 
@@ -1775,7 +1782,8 @@ body {
 }
 
 .form-group input,
-.form-group select {
+.form-group select,
+.form-group textarea {
     min-height: 45px;
     border-color: #dedfd5;
     border-radius: 6px;
@@ -1785,7 +1793,8 @@ body {
 }
 
 .form-group input:focus,
-.form-group select:focus {
+.form-group select:focus,
+.form-group textarea:focus {
     border-color: #b9965c;
     box-shadow: 0 0 0 3px rgba(201, 163, 101, 0.13);
 }
@@ -2013,6 +2022,23 @@ body {
     font-size: 0.69rem;
     letter-spacing: 0.02em;
     text-transform: uppercase;
+}
+
+.pricing-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+}
+
+.pricing-card-actions > a {
+    color: #805f31;
+    font-size: 0.69rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.pricing-card-actions > a:hover {
+    color: #b18b52;
 }
 
 .pricing-card-quote {
@@ -2363,4 +2389,428 @@ body {
         opacity: 1;
         transform: none;
     }
+}
+:root {
+    --ink: #3a2022;
+    --muted: #76595a;
+    --navy: #790B13;
+    --navy-deep: #54080e;
+    --teal: #f3ddd1;
+    --gold: #FFF0DC;
+    --cream: #FFF0DC;
+    --line: #e7d2c3;
+    --white: #fffbf5;
+    --danger: #a52e37;
+    --shadow: 0 18px 50px rgba(67, 9, 15, 0.12);
+    --brand-burgundy: #790B13;
+    --brand-ivory: #FFF0DC;
+}
+
+body {
+    background: var(--brand-ivory);
+    color: var(--ink);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+    outline-color: rgba(121, 11, 19, 0.55);
+}
+
+.site-header {
+    border-bottom-color: rgba(255, 240, 220, 0.18);
+    background: rgba(121, 11, 19, 0.97);
+    color: var(--brand-ivory);
+}
+
+.brand,
+.brand-footer {
+    color: var(--brand-ivory);
+}
+
+.brand-copy small,
+.brand-footer .brand-copy small {
+    color: #edc9b8;
+}
+
+.site-nav a,
+.footer-links a,
+.footer-inner > p {
+    color: #f7e4d3;
+}
+
+.site-nav a:hover,
+.footer-links a:hover {
+    color: #fff;
+}
+
+.button-header {
+    border-color: var(--brand-ivory);
+    background: var(--brand-ivory);
+    color: var(--brand-burgundy);
+}
+
+.button-header:hover,
+.button-primary:hover {
+    border-color: #f5dfca;
+    background: #f5dfca;
+    color: #5b0910;
+    box-shadow: 0 10px 28px rgba(38, 4, 8, 0.2);
+}
+
+.hero {
+    background:
+        radial-gradient(ellipse at 16% 12%, rgba(198, 83, 91, 0.2), transparent 38%),
+        radial-gradient(ellipse at 74% 88%, rgba(255, 240, 220, 0.1), transparent 36%),
+        linear-gradient(119deg, #790B13 0%, #56080e 56%, #681018 100%);
+}
+
+.hero::before {
+    background:
+        linear-gradient(90deg, transparent 49.9%, rgba(255, 240, 220, 0.045) 50%, transparent 50.1%),
+        linear-gradient(rgba(255, 240, 220, 0.035) 1px, transparent 1px);
+}
+
+.hero::after {
+    border-color: rgba(255, 240, 220, 0.18);
+}
+
+.hero-copy > .eyebrow,
+.journey-kicker {
+    color: #f2cdbb;
+}
+
+.eyebrow-dot {
+    background: var(--brand-ivory);
+    box-shadow: 0 0 0 5px rgba(255, 240, 220, 0.14);
+}
+
+.hero h1,
+.hero-highlights strong {
+    color: var(--brand-ivory);
+}
+
+.hero h1 span,
+.text-link:hover {
+    color: #f4c9b3;
+}
+
+.hero-description,
+.text-link {
+    color: #f2dfd0;
+}
+
+.hero-highlights small,
+.journey-spark {
+    color: #e1c4b8;
+}
+
+.highlight-icon {
+    border-color: rgba(255, 240, 220, 0.42);
+    color: var(--brand-ivory);
+}
+
+.journey-card {
+    border-color: rgba(255, 240, 220, 0.25);
+    background:
+        radial-gradient(ellipse at 78% 12%, rgba(255, 240, 220, 0.1), transparent 43%),
+        linear-gradient(115deg, rgba(111, 12, 21, 0.94), rgba(61, 7, 13, 0.97));
+}
+
+.art-hill-back {
+    fill: #65101a;
+}
+
+.art-hill-front,
+.art-car-window {
+    fill: #4a080e;
+}
+
+.art-road {
+    stroke: rgba(255, 240, 220, 0.2);
+}
+
+.art-road-line {
+    stroke: var(--brand-ivory);
+}
+
+.art-car-body {
+    fill: #f2d9c4;
+    stroke: #fff4e8;
+}
+
+.art-car-line {
+    stroke: #c78d7e;
+}
+
+.art-wheel {
+    fill: #3b070c;
+    stroke: #f2d9c4;
+}
+
+.art-wheel-inner {
+    fill: #e7c2ae;
+}
+
+.journey-car {
+    border-color: rgba(255, 240, 220, 0.35);
+    background: rgba(255, 240, 220, 0.1);
+    color: var(--brand-ivory);
+}
+
+.journey-card-bottom {
+    border-top-color: rgba(255, 240, 220, 0.2);
+}
+
+.journey-card-bottom strong {
+    color: var(--brand-ivory);
+}
+
+.journey-card-bottom small {
+    color: #e1c4b8;
+}
+
+.form-card,
+.success-card {
+    border-color: rgba(121, 11, 19, 0.22);
+    background: #fffbf5;
+}
+
+.form-heading .eyebrow,
+.section-heading .eyebrow,
+.step-number {
+    color: #91404a;
+}
+
+.form-heading h2,
+.success-card h2,
+.section-heading h2,
+.service-card h3,
+.pricing-card h3,
+.step-card h3,
+.faq-list summary {
+    color: var(--brand-burgundy);
+}
+
+.form-heading > p:last-child,
+.section-heading > p:last-child,
+.service-card p,
+.step-card p,
+.pricing-note,
+.faq-list details p {
+    color: #76595a;
+}
+
+.form-group label {
+    color: #503033;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+    border-color: #e5cfc0;
+    background: #fffdf9;
+    color: #3a2022;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+    border-color: var(--brand-burgundy);
+    box-shadow: 0 0 0 3px rgba(121, 11, 19, 0.12);
+}
+
+.button-primary,
+.btn-primary {
+    border-color: var(--brand-burgundy);
+    background: var(--brand-burgundy);
+    color: var(--brand-ivory);
+}
+
+.button-primary:hover,
+.btn-primary:hover {
+    border-color: #5b0910;
+    background: #5b0910;
+    color: var(--brand-ivory);
+}
+
+.btn-secondary {
+    border-color: #d9b8aa;
+    background: #fffbf5;
+    color: var(--brand-burgundy);
+}
+
+.btn-secondary:hover {
+    background: #f7e4d3;
+}
+
+.service-card,
+.pricing-card {
+    border-color: #e7d2c3;
+    background: #fffbf5;
+}
+
+.service-card::after {
+    border-color: rgba(121, 11, 19, 0.12);
+}
+
+.service-card:hover,
+.pricing-card:hover {
+    border-color: rgba(121, 11, 19, 0.42);
+    box-shadow: 0 17px 38px rgba(67, 9, 15, 0.1);
+}
+
+.service-card-featured,
+.pricing-card-quote {
+    border-color: #670a12;
+    background: #790B13;
+}
+
+.service-card-featured h3,
+.pricing-card-quote h3,
+.about-copy h2,
+.contact-inner h2,
+.about-points h3 {
+    color: var(--brand-ivory);
+}
+
+.service-card-featured p,
+.about-copy > p:not(.eyebrow),
+.about-points p,
+.contact-inner > div:first-child > p:last-child,
+.contact-fallback {
+    color: #f0d8c8;
+}
+
+.service-icon {
+    border-color: rgba(121, 11, 19, 0.18);
+    background: #f7e4d3;
+    color: var(--brand-burgundy);
+}
+
+.service-card-featured .service-icon {
+    border-color: rgba(255, 240, 220, 0.36);
+    background: rgba(255, 240, 220, 0.12);
+    color: var(--brand-ivory);
+}
+
+.service-card a,
+.faq-list details p a,
+.pricing-card > a,
+.pricing-card-actions > a {
+    color: var(--brand-burgundy);
+}
+
+.service-card-featured a,
+.pricing-card-quote > a,
+.pricing-card-quote .pricing-card-actions > a {
+    color: var(--brand-ivory);
+}
+
+.pricing-card-quote .pricing-rate {
+    color: #f2cdbb;
+}
+
+.pricing-card-quote .pricing-rate span,
+.pricing-card-quote .pricing-quote-note {
+    color: #f0d8c8;
+}
+
+.pricing-section,
+.faq-section {
+    background: #f7e6d4;
+}
+
+.pricing-card::before {
+    background: linear-gradient(90deg, #790B13, #c36b67, transparent);
+}
+
+.pricing-rate,
+.step-number {
+    color: var(--brand-burgundy);
+}
+
+.pricing-rate span,
+.pricing-card dt {
+    color: #76595a;
+}
+
+.pricing-card dl,
+.pricing-card dl div,
+.faq-list details,
+.faq-list details:first-child {
+    border-color: #e7d2c3;
+}
+
+.pricing-card dd,
+.faq-list summary {
+    color: #3a2022;
+}
+
+.pricing-card-actions > a:hover,
+.pricing-card > a:hover,
+.service-card a:hover,
+.faq-list details p a:hover {
+    color: #a63c45;
+}
+
+.pricing-card-quote .pricing-card-actions > a:hover,
+.pricing-card-quote > a:hover,
+.service-card-featured a:hover {
+    color: #f3cbb8;
+}
+
+.about-section,
+.contact-section {
+    border-color: rgba(255, 240, 220, 0.18);
+    background:
+        radial-gradient(ellipse at 85% 20%, rgba(196, 79, 87, 0.18), transparent 34%),
+        linear-gradient(120deg, #680a12, #43070c 76%);
+}
+
+.about-copy .eyebrow,
+.contact-inner .eyebrow,
+.about-points article > span {
+    color: #f2cdbb;
+}
+
+.button-light,
+.button-whatsapp {
+    border-color: rgba(255, 240, 220, 0.65);
+    background: transparent;
+    color: var(--brand-ivory);
+}
+
+.button-light:hover,
+.button-whatsapp:hover {
+    background: rgba(255, 240, 220, 0.12);
+    color: #fff;
+}
+
+.about-points article {
+    border-bottom-color: rgba(255, 240, 220, 0.2);
+}
+
+.steps-grid,
+.step-card,
+.step-card + .step-card {
+    border-color: #e7d2c3;
+}
+
+.faq-list summary::after {
+    color: var(--brand-burgundy);
+}
+
+.site-footer {
+    border-top-color: rgba(255, 240, 220, 0.18);
+    background: #3f070c;
+    color: #f0d8c8;
+}
+
+.copyright {
+    border-top-color: rgba(255, 240, 220, 0.16);
+    color: #d9b8aa;
 }

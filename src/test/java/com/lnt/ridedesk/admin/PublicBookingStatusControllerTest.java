@@ -17,8 +17,10 @@ class PublicBookingStatusControllerTest {
     void usesTheSameErrorForWrongReferenceAndWrongPhone() {
         PublicStatusRepository repository = mock(PublicStatusRepository.class);
         InMemoryRateLimiter limiter = new InMemoryRateLimiter();
+        PublicBookingCancellationService cancellationService =
+                mock(PublicBookingCancellationService.class);
         PublicBookingStatusController controller =
-                new PublicBookingStatusController(repository, limiter);
+                new PublicBookingStatusController(repository, limiter, cancellationService);
         HttpServletRequest servletRequest = mock(HttpServletRequest.class);
         when(servletRequest.getRemoteAddr()).thenReturn("127.0.0.1");
 
@@ -37,8 +39,10 @@ class PublicBookingStatusControllerTest {
     void successfulLookupReturnsOnlyStatusAndTripDate() {
         PublicStatusRepository repository = mock(PublicStatusRepository.class);
         InMemoryRateLimiter limiter = new InMemoryRateLimiter();
+        PublicBookingCancellationService cancellationService =
+                mock(PublicBookingCancellationService.class);
         PublicBookingStatusController controller =
-                new PublicBookingStatusController(repository, limiter);
+                new PublicBookingStatusController(repository, limiter, cancellationService);
         HttpServletRequest servletRequest = mock(HttpServletRequest.class);
         when(servletRequest.getRemoteAddr()).thenReturn("127.0.0.2");
         when(repository.findByReferenceAndPhone("RD-1", "9123456789"))

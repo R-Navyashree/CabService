@@ -14,12 +14,18 @@ public class StatusTransition {
         "POSTED",    Set.of("ACCEPTED", "ASSIGNED"),
         "ASSIGNED",  Set.of("CANCELLED", "COMPLETED")
     );
+    private static final Set<String> CUSTOMER_CANCELLABLE =
+            Set.of("REQUESTED", "ACCEPTED", "POSTED", "ASSIGNED");
 
     // Returns true only if the move from → to is explicitly listed above.
     public static boolean canTransition(String from, String to) {
         if (from == null || to == null) return false;
         Set<String> allowed = ALLOWED.get(from.toUpperCase());
         return allowed != null && allowed.contains(to.toUpperCase());
+    }
+
+    public static boolean canCustomerCancel(String status) {
+        return status != null && CUSTOMER_CANCELLABLE.contains(status.toUpperCase());
     }
 
     private StatusTransition() {} // utility class — no instances

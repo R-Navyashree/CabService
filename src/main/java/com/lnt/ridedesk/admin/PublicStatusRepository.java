@@ -28,4 +28,27 @@ public class PublicStatusRepository {
                 reference, phone);
         return results.isEmpty() ? null : results.get(0);
     }
+
+    public CancellableBooking findForCancellation(String reference, String phone) {
+        List<CancellableBooking> results = jdbc.query("""
+                SELECT id, status
+                  FROM bookings
+                 WHERE reference = ? AND phone = ?
+                 FOR UPDATE
+                """,
+                (rs, rowNum) -> new CancellableBooking(
+                        rs.getLong("id"), rs.getString("status")),
+                reference, phone);
+        return results.isEmpty() ? null : results.get(0);
+    }
+
+    public boolean markCancelled(long bookingId, String expectedStatus) {
+        return jdbc.update("""
+                UPDATE bookings
+                   SET status = 'CANCELLED'
+                 WHERE id = ? AND status = ?
+                """, bookingId, expectedStatus) == 1;
+    }
+
+    public record CancellableBooking(long id, String status) {}
 }

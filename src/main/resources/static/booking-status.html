@@ -31,6 +31,19 @@
                 <h3>Booking status</h3>
                 <p>Status: <strong id="statusValue"></strong></p>
                 <p>Trip date: <strong id="tripDateValue"></strong></p>
+                <div id="cancellationActions" style="display:none;">
+                    <button id="showCancellation" class="btn-secondary" type="button">Cancel booking</button>
+                    <form id="cancellationForm" style="display:none;" novalidate>
+                        <div class="form-group">
+                            <label for="cancellationReason">Reason for cancellation *</label>
+                            <textarea id="cancellationReason" maxlength="255" rows="3" required></textarea>
+                        </div>
+                        <div id="cancellationError" class="form-error" role="alert"></div>
+                        <button id="submitCancellation" class="btn-primary" type="submit">Confirm cancellation</button>
+                        <button id="keepBooking" class="btn-secondary" type="button">Keep booking</button>
+                    </form>
+                    <p id="cancellationSuccess" role="status" aria-live="polite" style="display:none;"></p>
+                </div>
             </section>
         </section>
     </main>
