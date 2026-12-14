@@ -5,47 +5,38 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeParseException;
 
 @Service
 public class AssignmentService {
 
     private final AdminBookingRepository bookingRepo;
-    private final AdminDriverRepository  driverRepo;
-    private final AdminVehicleRepository vehicleRepo;
-    private final FareService            fareService;
+    private final SavedDriverService savedDriverService;
+    private final FareService fareService;
+    private final BookingStatusHistoryRepository statusHistoryRepository;
 
     public AssignmentService(AdminBookingRepository bookingRepo,
-                             AdminDriverRepository driverRepo,
-                             AdminVehicleRepository vehicleRepo,
-                             FareService fareService) {
+                             SavedDriverService savedDriverService,
+                             FareService fareService,
+                             BookingStatusHistoryRepository statusHistoryRepository) {
         this.bookingRepo = bookingRepo;
-        this.driverRepo  = driverRepo;
-        this.vehicleRepo = vehicleRepo;
+        this.savedDriverService = savedDriverService;
         this.fareService = fareService;
+        this.statusHistoryRepository = statusHistoryRepository;
     }
 
-    // All validation, locking and saving happen inside a single transaction.
-    // SELECT ... FOR UPDATE on driver and vehicle rows serialises concurrent requests
-    // for the same driver or car — the second request blocks until the first commits,
-    // then sees the updated data and fails the overlap check.
+    // The booking row lock serializes simultaneous assignments of the same booking.
     @Transactional
-    public void assign(long bookingId, AssignRequest req) {
+    public void assign(long bookingId, AssignRequest req, String ownerUsername) {
+        boolean savedDriverSelected = req.getSavedDriverPhone() != null
+                && !req.getSavedDriverPhone().isBlank();
+        if (savedDriverSelected && req.isSaveDriver())
+            throw new IllegalArgumentException("A selected saved driver is already saved.");
 
-        // --- Basic presence checks ---
-        if (req.getDriverId()  == null) throw new IllegalArgumentException("Driver is required.");
-        if (req.getVehicleId() == null) throw new IllegalArgumentException("Vehicle is required.");
-        if (req.getExpectedEndTime() == null || req.getExpectedEndTime().isBlank())
-            throw new IllegalArgumentException("Expected end time is required.");
-
-        // --- Parse end time ---
-        LocalDateTime endTime;
-        try {
-            endTime = LocalDateTime.parse(req.getExpectedEndTime());
-        } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("Invalid end time format. Use YYYY-MM-DDTHH:MM.");
-        }
+        SavedDriver assignmentDetails = savedDriverSelected
+                ? savedDriverService.findForAssignment(req.getSavedDriverPhone())
+                : savedDriverService.resolveManualDetails(
+                        req.getDriverName(), req.getDriverPhone(),
+                        req.getVehicleNumber(), req.getVehicleModel());
 
         // --- Parse optional fare fields (BigDecimal — never double) ---
         BigDecimal distanceKm   = parseMoney(req.getDistanceKm(),  "Distance");
@@ -60,48 +51,8 @@ public class AssignmentService {
         Booking booking = bookingRepo.findByIdForUpdate(bookingId);
         if (booking == null)
             throw new IllegalArgumentException("Booking not found.");
-        if (!"ACCEPTED".equals(booking.getStatus()))
-            throw new IllegalArgumentException("Only ACCEPTED bookings can be assigned.");
-        if (!endTime.isAfter(booking.getPickupTime()))
-            throw new IllegalArgumentException("Expected end time must be after pickup time.");
-
-        // --- Lock the driver row ---
-        Driver driver = driverRepo.findByIdForUpdate(req.getDriverId());
-        if (driver == null)
-            throw new IllegalArgumentException("Driver not found.");
-        if (!driver.isActive())
-            throw new IllegalArgumentException("Driver " + driver.getName() + " is not active.");
-
-        // --- Lock the vehicle row ---
-        Vehicle vehicle = vehicleRepo.findByIdForUpdate(req.getVehicleId());
-        if (vehicle == null)
-            throw new IllegalArgumentException("Vehicle not found.");
-        if (!vehicle.isActive())
-            throw new IllegalArgumentException("Vehicle " + vehicle.getNumber() + " is not active.");
-
-        // --- Car type must match the booking ---
-        if (!vehicle.getCarType().equalsIgnoreCase(booking.getCarType())) {
-            throw new IllegalArgumentException(
-                "Vehicle type " + vehicle.getCarType() +
-                " does not match booking car type " + booking.getCarType() + "."
-            );
-        }
-
-        // --- Overlap check for driver ---
-        int driverClash = bookingRepo.countDriverOverlaps(
-            driver.getId(), booking.getPickupTime(), endTime, bookingId
-        );
-        if (driverClash > 0)
-            throw new IllegalArgumentException(
-                "Driver " + driver.getName() + " already has a trip during that time.");
-
-        // --- Overlap check for vehicle ---
-        int vehicleClash = bookingRepo.countVehicleOverlaps(
-            vehicle.getId(), booking.getPickupTime(), endTime, bookingId
-        );
-        if (vehicleClash > 0)
-            throw new IllegalArgumentException(
-                "Vehicle " + vehicle.getNumber() + " is already assigned during that time.");
+        if (!"ACCEPTED".equals(booking.getStatus()) && !"POSTED".equals(booking.getStatus()))
+            throw new IllegalArgumentException("Only ACCEPTED or POSTED bookings can be assigned.");
 
         // --- Calculate suggested fare if distance was provided ---
         BigDecimal suggestedFare = null;
@@ -116,8 +67,16 @@ public class AssignmentService {
         }
 
         // --- Save the assignment ---
-        bookingRepo.updateAssignment(bookingId, driver.getId(), vehicle.getId(),
-                                     endTime, distanceKm, suggestedFare, agreedFare);
+        int updated = bookingRepo.updateAssignment(
+                bookingId, assignmentDetails.name(), assignmentDetails.phone(),
+                assignmentDetails.vehicleNumber(), assignmentDetails.vehicleModel(),
+                distanceKm, suggestedFare, agreedFare);
+        if (updated != 1)
+            throw new IllegalArgumentException("This booking was already assigned or is no longer assignable.");
+
+        statusHistoryRepository.record(
+                bookingId, booking.getStatus(), "ASSIGNED", ownerUsername, null);
+        if (req.isSaveDriver()) savedDriverService.saveIfRequested(assignmentDetails);
     }
 
     // Parses a nullable decimal string to BigDecimal.

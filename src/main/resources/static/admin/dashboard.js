@@ -23,20 +23,49 @@
     });
 
     // --- Element references ---
-    const tbody      = document.getElementById("bookingsBody");
-    const table      = document.getElementById("bookingsTable");
+    const bookingsList = document.getElementById("bookingsList");
     const loadingMsg = document.getElementById("loadingMsg");
     const emptyMsg   = document.getElementById("emptyMsg");
     const summaryBar = document.getElementById("summaryBar");
     const actionMsg  = document.getElementById("actionMsg");
+    const bookingPagination = document.getElementById("bookingPagination");
+    const bookingPageSummary = document.getElementById("bookingPageSummary");
+    const bookingPrevPage = document.getElementById("bookingPrevPage");
+    const bookingNextPage = document.getElementById("bookingNextPage");
 
     const filterDate   = document.getElementById("filterDate");
     const filterStatus = document.getElementById("filterStatus");
+    const bookingSearch = document.getElementById("bookingSearch");
+    const BOOKINGS_PER_PAGE = 25;
+    let loadedBookings = [];
+    let currentPage = 1;
 
-    document.getElementById("applyFilter").addEventListener("click", loadBookings);
+    document.getElementById("applyFilter").addEventListener("click", function () {
+        currentPage = 1;
+        loadBookings();
+    });
+    bookingSearch.addEventListener("input", function () {
+        currentPage = 1;
+        renderTable(filterBookings(loadedBookings));
+    });
+    bookingPrevPage.addEventListener("click", function () {
+        if (currentPage > 1) {
+            currentPage--;
+            renderTable(filterBookings(loadedBookings));
+        }
+    });
+    bookingNextPage.addEventListener("click", function () {
+        const pageCount = Math.ceil(filterBookings(loadedBookings).length / BOOKINGS_PER_PAGE);
+        if (currentPage < pageCount) {
+            currentPage++;
+            renderTable(filterBookings(loadedBookings));
+        }
+    });
     document.getElementById("clearFilter").addEventListener("click", function () {
         filterDate.value = "";
         filterStatus.value = "";
+        bookingSearch.value = "";
+        currentPage = 1;
         loadBookings();
     });
 
@@ -60,7 +89,8 @@
             })
             .then(function (bookings) {
                 if (!bookings) return;
-                renderTable(bookings);
+                loadedBookings = bookings;
+                renderTable(filterBookings(bookings));
                 renderSummary(bookings);
             })
             .catch(function () {
@@ -68,123 +98,290 @@
             });
     }
 
+    function filterBookings(bookings) {
+        const query = bookingSearch.value.trim().toLowerCase();
+        if (!query) return bookings;
+        return bookings.filter(function (booking) {
+            return [
+                booking.reference, booking.customerName, booking.phone,
+                booking.pickup, booking.dropLocation, booking.driverName,
+                booking.driverPhone, booking.vehicleNumber
+            ].some(value => String(value || "").toLowerCase().includes(query));
+        });
+    }
+
     // --- Render table ---
     function renderTable(bookings) {
         loadingMsg.style.display = "none";
         if (bookings.length === 0) {
-            table.style.display = "none";
+            bookingsList.style.display = "none";
+            bookingPagination.style.display = "none";
             emptyMsg.style.display = "block";
+            emptyMsg.textContent = bookingSearch.value.trim()
+                ? "No bookings match your search."
+                : "No bookings found.";
             return;
         }
         emptyMsg.style.display = "none";
-        table.style.display = "table";
-        tbody.innerHTML = "";
+        const pageCount = Math.ceil(bookings.length / BOOKINGS_PER_PAGE);
+        currentPage = Math.min(currentPage, pageCount);
+        const firstIndex = (currentPage - 1) * BOOKINGS_PER_PAGE;
+        const pageBookings = bookings.slice(firstIndex, firstIndex + BOOKINGS_PER_PAGE);
+        bookingPagination.style.display = "flex";
+        bookingPageSummary.textContent =
+            `Showing ${firstIndex + 1}–${Math.min(firstIndex + BOOKINGS_PER_PAGE, bookings.length)} of ${bookings.length} bookings`;
+        bookingPrevPage.disabled = currentPage === 1;
+        bookingNextPage.disabled = currentPage === pageCount;
+        bookingsList.style.display = "block";
+        bookingsList.innerHTML = "";
 
-        bookings.forEach(function (b) {
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td class="ref-cell">${esc(b.reference)}</td>
-                <td>${esc(b.customerName)}</td>
-                <td>${esc(b.phone)}</td>
-                <td>${packageLabel(b.tripType)}</td>
-                <td>${esc(b.pickup)}</td>
-                <td>${esc(b.dropLocation)}</td>
-                <td>${formatDt(b.pickupTime)}</td>
-                <td>${esc(b.carType)}</td>
-                <td>${esc(b.source)}</td>
-                <td><span class="status-badge status-${b.status.toLowerCase()}">${esc(b.status)}</span></td>
-                <td>${esc(b.driverName   || "—")}</td>
-                <td>${esc(b.vehicleNumber || "—")}</td>
-                <td>${b.distanceKm  != null ? esc(String(b.distanceKm))  : "—"}</td>
-                <td>${b.agreedFare  != null ? "₹\u00A0" + esc(String(b.agreedFare)) : "—"}</td>
-                <td>${b.driverPayout   != null ? "₹\u00A0" + esc(String(b.driverPayout))   : "—"}</td>
-                <td>${b.outstationBata != null ? "₹\u00A0" + esc(String(b.outstationBata)) : "—"}</td>
-                <td>${commission(b)}</td>
-                <td>${esc(b.tollParkingNote || "—")}</td>
-                <td class="action-cell">${buildActions(b)}</td>
-            `;
-            tbody.appendChild(tr);
+        pageBookings.forEach(function (booking) {
+            const row = document.createElement("article");
+            row.className = "booking-row";
+            row.innerHTML = bookingRowMarkup(booking);
+            bookingsList.appendChild(row);
         });
 
         // Attach button listeners after rows are in the DOM
-        tbody.querySelectorAll(".action-btn[data-status]").forEach(function (btn) {
+        bookingsList.querySelectorAll(".action-btn[data-status]").forEach(function (btn) {
             btn.addEventListener("click", function () {
                 changeStatus(parseInt(btn.dataset.id), btn.dataset.status, btn.dataset.label);
             });
         });
 
-        tbody.querySelectorAll(".btn-assign").forEach(function (btn) {
+        bookingsList.querySelectorAll(".btn-complete").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                const booking = pageBookings.find(bk => bk.id === parseInt(btn.dataset.id));
+                if (booking && typeof window.openCompletionPanel === "function") {
+                    window.openCompletionPanel(booking);
+                }
+            });
+        });
+
+        bookingsList.querySelectorAll(".btn-completion-correction").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                const booking = pageBookings.find(bk => bk.id === parseInt(btn.dataset.id));
+                if (booking && typeof window.openCompletionCorrection === "function") {
+                    window.openCompletionCorrection(booking);
+                }
+            });
+        });
+
+        bookingsList.querySelectorAll(".btn-completion-audit").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                window.showCompletionAudit(parseInt(btn.dataset.id));
+            });
+        });
+
+        bookingsList.querySelectorAll(".btn-assign").forEach(function (btn) {
             btn.addEventListener("click", function () {
                 // Find the booking object by id and open the assign panel
                 const id = parseInt(btn.dataset.id);
-                const booking = bookings.find(bk => bk.id === id);
+                const booking = pageBookings.find(bk => bk.id === id);
                 if (booking && typeof window.openAssignPanel === "function") {
                     window.openAssignPanel(booking);
                 }
             });
         });
 
-        tbody.querySelectorAll(".btn-whatsapp-driver, .btn-whatsapp-customer").forEach(function (btn) {
+        bookingsList.querySelectorAll(".btn-whatsapp-driver, .btn-whatsapp-customer").forEach(function (btn) {
             btn.addEventListener("click", function () {
                 openWhatsApp(parseInt(btn.dataset.id), btn.dataset.target);
             });
         });
 
-        tbody.querySelectorAll(".btn-payout").forEach(function (btn) {
+        bookingsList.querySelectorAll(".btn-payout").forEach(function (btn) {
             btn.addEventListener("click", function () {
                 const id = parseInt(btn.dataset.id);
-                const booking = bookings.find(bk => bk.id === id);
+                const booking = pageBookings.find(bk => bk.id === id);
                 if (booking && typeof window.openPayoutPanel === "function") {
                     window.openPayoutPanel(booking);
                 }
             });
         });
+
+        bookingsList.querySelectorAll(".btn-community-post").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                if (typeof window.openCommunityPost === "function") {
+                    window.openCommunityPost(parseInt(btn.dataset.id));
+                }
+            });
+        });
+
+        bookingsList.querySelectorAll(".btn-payments").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                const booking = pageBookings.find(bk => bk.id === parseInt(btn.dataset.id));
+                if (booking && typeof window.openPaymentsPanel === "function") {
+                    window.openPaymentsPanel(booking);
+                }
+            });
+        });
+
+        bookingsList.querySelectorAll(".btn-history").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                showStatusHistory(parseInt(btn.dataset.id));
+            });
+        });
     }
 
-    // --- Build action buttons for a row ---
+    function bookingRowMarkup(b) {
+        const status = String(b.status || "").toLowerCase();
+        const alert = b.unfilledJobAlert
+            ? `<p class="booking-alert">⚠ ${esc(b.unfilledJobAlertReason)}</p>`
+            : "";
+        const amountLabel = b.finalBill != null ? "Final bill" : "Agreed fare";
+        const amount = b.finalBill != null ? b.finalBill : b.agreedFare;
+        const paymentSummary = b.paymentStatus
+            ? paymentStatusCell(b.paymentStatus)
+            : "Payment total unavailable";
+        const route = `${b.pickup || "Pickup unavailable"} → ${b.dropLocation || "Drop unavailable"}`;
+
+        return `
+            <div class="booking-row-main">
+                <div class="booking-row-cell booking-identity">
+                    <span class="booking-reference">${esc(b.reference)}</span>
+                    <strong class="booking-customer">${esc(b.customerName || "Name unavailable")}</strong>
+                    <span class="booking-contact">${esc(b.phone || "Phone unavailable")}</span>
+                </div>
+                <div class="booking-row-cell booking-trip-cell">
+                    <span class="booking-cell-label">Trip / route</span>
+                    <strong>${packageLabel(b.tripType)} · ${esc(b.carType || "Car not selected")}</strong>
+                    <span class="booking-route" title="${esc(route)}">${esc(route)}</span>
+                </div>
+                <div class="booking-row-cell">
+                    <span class="booking-cell-label">Pickup</span>
+                    <strong>${esc(formatDt(b.pickupTime))}</strong>
+                </div>
+                <div class="booking-row-cell">
+                    <span class="booking-cell-label">Status</span>
+                    <span class="status-badge status-${esc(status)}">${esc(b.status)}</span>
+                </div>
+                <div class="booking-row-cell booking-money">
+                    <span class="booking-cell-label">${amountLabel}</span>
+                    <strong>${moneyOrDash(amount)}</strong>
+                    <span class="booking-balance">Commission ${commissionCell(b)}</span>
+                    <span class="booking-balance">Received ${moneyOrDash(b.amountReceived)} · Due ${moneyOrDash(b.balanceDue)} · ${paymentSummary}</span>
+                </div>
+                <div class="booking-row-cell booking-row-actions-cell">
+                    <span class="booking-cell-label">Actions</span>
+                    <footer class="booking-card-actions">${buildActions(b)}</footer>
+                </div>
+            </div>
+            ${alert}
+            <details class="booking-details">
+                <summary>Driver and financial details</summary>
+                <dl class="booking-detail-grid">
+                    ${detailItem("Source", esc(b.source || "—"))}
+                    ${detailItem("Distance", b.distanceKm == null ? "—" : esc(String(b.distanceKm)) + " km")}
+                    ${detailItem("Driver", esc(b.driverName || "Not assigned"))}
+                    ${detailItem("Driver phone", esc(b.driverPhone || "—"))}
+                    ${detailItem("Vehicle", esc(b.vehicleNumber || "—"))}
+                    ${detailItem("Vehicle model", esc(b.vehicleModel || "—"))}
+                    ${detailItem("Agreed fare", moneyOrDash(b.agreedFare))}
+                    ${detailItem("Driver payout", moneyOrDash(b.driverPayout))}
+                    ${detailItem("Outstation bata per day", moneyOrDash(b.outstationBata))}
+                    ${detailItem("Bata days", b.outstationBataDays == null ? "—" : esc(String(b.outstationBataDays)))}
+                    ${detailItem("Final bill", moneyOrDash(b.finalBill))}
+                    ${detailItem("Commission", commissionCell(b))}
+                    ${detailItem("Received", moneyOrDash(b.amountReceived))}
+                    ${detailItem("Payment status", paymentSummary)}
+                    ${detailItem("Driver amount owed", moneyOrDash(b.driverAmountOwed))}
+                    ${detailItem("Driver payment", driverPaymentCell(b))}
+                    ${detailItem("Toll / parking note", esc(b.tollParkingNote || "—"))}
+                    ${detailItem("Actual end time", esc(formatDt(b.actualEndTime)))}
+                </dl>
+            </details>
+        `;
+    }
+
+    function detailItem(label, value) {
+        return `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
+    }
+
+    function moneyOrDash(value) {
+        return value == null ? "Unavailable" : "₹ " + esc(String(value));
+    }
+
+    // --- Keep only the next step visible; put occasional actions under More. ---
     function buildActions(b) {
-        const parts = [];
+        const primary = [];
+        const more = [];
 
         if (b.status === "REQUESTED") {
-            parts.push(actionBtn(b.id, "ACCEPTED",  "Accept", "btn-accept"));
-            parts.push(actionBtn(b.id, "REJECTED",  "Reject", "btn-reject"));
+            primary.push(actionBtn(b.id, "ACCEPTED", "Accept booking", "btn-primary-action"));
+            more.push(actionBtn(b.id, "REJECTED", "Reject", "btn-reject"));
         }
         if (b.status === "ACCEPTED") {
-            parts.push(actionBtn(b.id, "CANCELLED", "Cancel", "btn-cancel-action"));
-            // Assign button opens the inline form — handled separately, no data-status
-            parts.push(
-                `<button class="action-btn btn-assign" data-id="${b.id}">Assign</button>`
-            );
+            primary.push(assignButton(b.id));
+            more.push(actionBtn(b.id, "POSTED", "Mark as posted", "btn-posted"));
+            more.push(actionBtn(b.id, "CANCELLED", "Cancel booking", "btn-cancel-action"));
+            more.push(payoutButton(b.id), communityPostBtn(b.id));
+        }
+        if (b.status === "POSTED") {
+            primary.push(assignButton(b.id));
+            more.push(actionBtn(b.id, "ACCEPTED", "Withdraw post", "btn-cancel-action"));
+            more.push(payoutButton(b.id), communityPostBtn(b.id));
         }
         if (b.status === "ASSIGNED") {
-            parts.push(actionBtn(b.id, "COMPLETED", "Complete", "btn-complete"));
-            parts.push(actionBtn(b.id, "CANCELLED", "Cancel",   "btn-cancel-action"));
-            parts.push(
-                `<button class="action-btn btn-whatsapp-driver"   data-id="${b.id}" data-target="driver">📲 Driver</button>`
-            );
-            parts.push(
-                `<button class="action-btn btn-whatsapp-customer" data-id="${b.id}" data-target="customer">📲 Customer</button>`
-            );
-            parts.push(
-                `<button class="action-btn btn-payout" data-id="${b.id}">₹ Payout</button>`
-            );
+            primary.push(`<button type="button" class="action-btn btn-primary-action btn-complete" data-id="${b.id}">Complete trip</button>`);
+            more.push(actionBtn(b.id, "CANCELLED", "Cancel booking", "btn-cancel-action"));
+            more.push(
+                `<button type="button" class="action-btn btn-whatsapp-driver" data-id="${b.id}" data-target="driver">Message driver</button>`,
+                `<button type="button" class="action-btn btn-whatsapp-customer" data-id="${b.id}" data-target="customer">Message customer</button>`,
+                payoutButton(b.id));
         }
 
-        // Allow payout editing on completed trips too
         if (b.status === "COMPLETED") {
-            parts.push(
-                `<button class="action-btn btn-payout" data-id="${b.id}">₹ Payout</button>`
-            );
+            primary.push(paymentButton(b.id));
+            more.push(payoutButton(b.id));
+            if (b.actualEndTime == null) {
+                more.push(`<button type="button" class="action-btn btn-completion-correction" data-id="${b.id}">Add missing trip details</button>`);
+            }
+            more.push(`<button type="button" class="action-btn btn-completion-audit" data-id="${b.id}">Completion audit</button>`);
+            if (b.phone) {
+                more.push(`<button type="button" class="action-btn btn-feedback-link" data-id="${b.id}">Create feedback link</button>`);
+            }
+            more.push(`<button type="button" class="action-btn btn-view-feedback" data-id="${b.id}">View feedback</button>`);
         }
 
-        return parts.length > 0 ? parts.join(" ") : "—";
+        if (b.status === "CANCELLED") {
+            primary.push(paymentButton(b.id));
+        }
+        if (["ACCEPTED", "POSTED", "ASSIGNED"].includes(b.status)) {
+            more.push(paymentButton(b.id));
+        }
+        more.push(`<button type="button" class="action-btn btn-history" data-id="${b.id}">Status history</button>`);
+
+        const moreMenu = more.length
+            ? `<details class="booking-more-actions">
+                    <summary>More</summary>
+                    <div class="more-actions-menu">${more.join("")}</div>
+               </details>`
+            : "";
+        return `<div class="booking-primary-actions">${primary.join("")}</div>${moreMenu}`;
+    }
+
+    function assignButton(id) {
+        return `<button type="button" class="action-btn btn-primary-action btn-assign" data-id="${id}">Assign driver</button>`;
+    }
+
+    function payoutButton(id) {
+        return `<button type="button" class="action-btn btn-payout" data-id="${id}">Set payout</button>`;
+    }
+
+    function paymentButton(id) {
+        return `<button type="button" class="action-btn btn-payments" data-id="${id}">Payments</button>`;
     }
 
     function actionBtn(id, status, label, cls) {
-        return `<button class="action-btn ${cls}"
+        return `<button type="button" class="action-btn ${cls}"
                         data-id="${id}"
                         data-status="${status}"
                         data-label="${label}">${label}</button>`;
+    }
+
+    function communityPostBtn(id) {
+        return `<button type="button" class="action-btn btn-community-post" data-id="${id}">Community post</button>`;
     }
 
     // --- Send status change ---
@@ -216,6 +413,32 @@
         .catch(function () { showActionMsg("Network error. Please try again.", "error"); });
     }
 
+    function showStatusHistory(id) {
+        fetch(`/api/admin/bookings/${id}/history`, { credentials: "same-origin" })
+            .then(function (response) {
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = "/admin/login";
+                    return null;
+                }
+                return response.json().then(data => ({ ok: response.ok, data }));
+            })
+            .then(function (result) {
+                if (!result) return;
+                if (!result.ok) {
+                    showActionMsg(typeof result.data === "string"
+                        ? result.data : "Could not load status history.", "error");
+                    return;
+                }
+                const history = result.data.length
+                    ? result.data.map(function (event) {
+                        return `${event.fromStatus || "Created"} → ${event.toStatus} | ${formatDt(event.changedAt)} | ${event.ownerUsername}${event.note ? " | " + event.note : ""}`;
+                    }).join("\n")
+                    : "No status changes recorded yet.";
+                window.alert("Status history\n\n" + history);
+            })
+            .catch(function () { showActionMsg("Could not load status history.", "error"); });
+    }
+
     // --- Open WhatsApp with pre-filled message ---
     function openWhatsApp(bookingId, target) {
         fetch(`/api/admin/bookings/${bookingId}/whatsapp`, { credentials: "same-origin" })
@@ -231,20 +454,36 @@
             .catch(function () { showActionMsg("Could not load WhatsApp message.", "error"); });
     }
 
-    // Commission = agreed_fare − driver_payout − outstation_bata
-    // Shown only when all three values are present.
-    function commission(b) {
-        if (b.agreedFare == null || b.driverPayout == null) return "—";
-        const bata = b.outstationBata != null ? parseFloat(b.outstationBata) : 0;
-        const comm = parseFloat(b.agreedFare) - parseFloat(b.driverPayout) - bata;
-        return "₹\u00A0" + comm.toFixed(2);
+    // Commission comes from the API (calculated in Java by CommissionCalculator).
+    // Null when either agreed_fare or driver_payout is absent.
+    // Negative means a loss and is highlighted in red.
+    function commissionCell(b) {
+        if (b.commission == null) return "—";
+        const val = "₹\u00A0" + esc(String(b.commission));
+        const cls = parseFloat(b.commission) < 0 ? " style=\"color:#c0392b;font-weight:600;\"" : "";
+        return `<span${cls}>${val}</span>`;
+    }
+
+    function paymentStatusCell(status) {
+        if (!status) return "—";
+        return `<span class="payment-status payment-${esc(status.toLowerCase())}">${esc(status.replace("_", " "))}</span>`;
+    }
+
+    function driverPaymentCell(b) {
+        if (!b.driverPaymentStatus) return "—";
+        if (b.driverPaymentStatus === "PAID") {
+            const details = [b.driverPaidDate, b.driverPaymentMethod]
+                .filter(Boolean).map(esc).join(" · ");
+            return `Paid${details ? `<br><small>${details}</small>` : ""}`;
+        }
+        return esc(b.driverPaymentStatus);
     }
 
     // --- Summary chips ---
     function renderSummary(bookings) {
         const counts = {};
         bookings.forEach(b => { counts[b.status] = (counts[b.status] || 0) + 1; });
-        const order = ["REQUESTED","ACCEPTED","ASSIGNED","COMPLETED","CANCELLED","REJECTED"];
+        const order = ["REQUESTED","ACCEPTED","ASSIGNED","COMPLETED","POSTED","CANCELLED","REJECTED"];
         summaryBar.innerHTML = order
             .filter(s => counts[s])
             .map(s => `<span class="summary-chip status-${s.toLowerCase()}">${s} <strong>${counts[s]}</strong></span>`)
@@ -262,9 +501,10 @@
     function showLoading() {
         loadingMsg.style.display = "block";
         loadingMsg.textContent   = "Loading bookings…";
-        table.style.display      = "none";
+        bookingsList.style.display = "none";
         emptyMsg.style.display   = "none";
-        tbody.innerHTML          = "";
+        bookingPagination.style.display = "none";
+        bookingsList.innerHTML   = "";
         summaryBar.innerHTML     = "";
     }
 
@@ -291,7 +531,9 @@
         "SHORT_DROP":       "Short Drop",
         "OUTSTATION":       "Outstation",
         "LOCAL":            "Local",
-        "AIRPORT_TRANSFER": "Airport Transfer"
+        "AIRPORT_TRANSFER": "Airport Transfer",
+        "AIRPORT":          "Airport Transfer",
+        "ONE_WAY":          "One Way"
     };
     function packageLabel(code) {
         return PACKAGE_LABELS[code] || esc(code);
@@ -306,6 +548,10 @@
     const addBookingSaveBtn   = document.getElementById("addBookingSaveBtn");
     const addBookingCancelBtn = document.getElementById("addBookingCancelBtn");
     const addBookingError     = document.getElementById("addBookingError");
+    const repeatCustomerPanel = document.getElementById("repeatCustomerPanel");
+    const repeatCustomerPhone = document.getElementById("repeatCustomerPhone");
+    const repeatCustomerMessage = document.getElementById("repeatCustomerMessage");
+    const repeatCustomerBookings = document.getElementById("repeatCustomerBookings");
 
     // Set minimum pickup time to now
     const abPickupTime = document.getElementById("abPickupTime");
@@ -322,6 +568,102 @@
         addBookingForm.style.display = "none";
         addBookingError.textContent  = "";
     });
+
+    document.getElementById("repeatCustomerBtn").addEventListener("click", function () {
+        repeatCustomerPanel.style.display = "block";
+        repeatCustomerMessage.textContent = "";
+    });
+    document.getElementById("repeatCustomerClose").addEventListener("click", function () {
+        repeatCustomerPanel.style.display = "none";
+    });
+    document.getElementById("repeatCustomerSearch").addEventListener("click", searchRepeatCustomer);
+    document.getElementById("anonymizeCustomer").addEventListener("click", anonymizeRepeatCustomer);
+
+    window.prefillBooking = function (booking) {
+        document.getElementById("abSource").value = "CALL";
+        document.getElementById("abName").value = booking.customerName || "";
+        document.getElementById("abPhone").value = booking.phone || "";
+        document.getElementById("abTripType").value = booking.tripType || "";
+        document.getElementById("abCarType").value = booking.carType || "";
+        document.getElementById("abPickup").value = booking.pickup || "";
+        document.getElementById("abDrop").value = booking.dropLocation || "";
+        document.getElementById("abPickupTime").value = "";
+        addBookingError.textContent = "Choose a new future pickup date and time.";
+        addBookingForm.style.display = "block";
+        addBookingForm.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    function searchRepeatCustomer() {
+        repeatCustomerMessage.textContent = "";
+        const phone = repeatCustomerPhone.value.trim();
+        fetch("/api/admin/customers?phone=" + encodeURIComponent(phone),
+            { credentials: "same-origin" })
+            .then(function (response) {
+                if (response.status === 401 || response.status === 403) {
+                    window.location.href = "/admin/login";
+                    return null;
+                }
+                return response.json().then(data => ({ ok: response.ok, data }));
+            })
+            .then(function (result) {
+                if (!result) return;
+                if (!result.ok) {
+                    repeatCustomerMessage.textContent = result.data.error || "Search failed.";
+                    return;
+                }
+                repeatCustomerBookings.innerHTML = result.data.length
+                    ? result.data.map(function (booking) {
+                        return `<tr>
+                            <td>${esc(booking.reference)}</td>
+                            <td>${esc(booking.pickupTime || "—")}</td>
+                            <td>${esc(booking.customerName)}</td>
+                            <td>${esc(booking.tripType)}</td>
+                            <td>${esc(booking.pickup)}</td>
+                            <td>${esc(booking.dropLocation)}</td>
+                            <td>${esc(booking.status)}</td>
+                            <td><button class="action-btn btn-rebook" data-id="${booking.id}">Rebook</button></td>
+                        </tr>`;
+                    }).join("")
+                    : `<tr><td colspan="8">No past bookings found.</td></tr>`;
+                repeatCustomerBookings.querySelectorAll(".btn-rebook").forEach(function (button) {
+                    button.addEventListener("click", function () {
+                        const booking = result.data.find(item => item.id === Number(button.dataset.id));
+                        if (booking) window.prefillBooking(booking);
+                    });
+                });
+            })
+            .catch(function () { repeatCustomerMessage.textContent = "Network error."; });
+    }
+
+    function anonymizeRepeatCustomer() {
+        const phone = repeatCustomerPhone.value.trim();
+        if (!window._csrf) {
+            repeatCustomerMessage.textContent = "CSRF token not ready. Please refresh.";
+            return;
+        }
+        if (!window.confirm("Remove this customer's name and phone from all matching bookings? Financial totals and dates will remain. This cannot be undone.")) {
+            return;
+        }
+        fetch(`/api/admin/customers/${encodeURIComponent(phone)}/anonymize`, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { [window._csrf.headerName]: window._csrf.token }
+        })
+            .then(function (response) {
+                return response.json().then(data => ({ ok: response.ok, data }));
+            })
+            .then(function (result) {
+                if (!result.ok) {
+                    repeatCustomerMessage.textContent = result.data.error || "Anonymization failed.";
+                    return;
+                }
+                repeatCustomerMessage.textContent =
+                    `Anonymized personal details for ${result.data.anonymizedBookings} booking(s).`;
+                repeatCustomerBookings.innerHTML = "";
+                loadBookings();
+            })
+            .catch(function () { repeatCustomerMessage.textContent = "Network error."; });
+    }
 
     addBookingSaveBtn.addEventListener("click", function () {
         addBookingError.textContent = "";

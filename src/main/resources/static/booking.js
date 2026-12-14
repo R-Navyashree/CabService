@@ -31,6 +31,7 @@
             dropLocation:  field("dropLocation"),
             pickupTime:    field("pickupTime"),   // sent as "2026-12-15T06:00"
             carType:       field("carType"),
+            website:       field("website"),
         };
 
         // Client-side validation (mirrors the server checks)
@@ -44,9 +45,16 @@
         submitBtn.textContent = "Submitting…";
 
         try {
+            const csrfResponse = await fetch("/api/csrf", { credentials: "same-origin" });
+            const csrf = await csrfResponse.json();
+            if (!csrfResponse.ok) throw new Error("Could not load security token.");
             const response = await fetch("/api/bookings", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    [csrf.headerName]: csrf.token
+                },
                 body: JSON.stringify(data),
             });
 
@@ -120,11 +128,14 @@
     function validate(data) {
         const errors = {};
         if (!data.customerName) errors.customerName = "Name is required.";
+        else if (data.customerName.length > 100) errors.customerName = "Name is too long.";
         if (!data.phone)        errors.phone = "Phone is required.";
         else if (!/^\d{10}$/.test(data.phone)) errors.phone = "Must be a 10-digit number.";
         if (!data.tripType)     errors.tripType = "Select a trip type.";
         if (!data.pickup)       errors.pickup = "Pickup location is required.";
+        else if (data.pickup.length > 255) errors.pickup = "Pickup location is too long.";
         if (!data.dropLocation) errors.dropLocation = "Drop location is required.";
+        else if (data.dropLocation.length > 255) errors.dropLocation = "Drop location is too long.";
         if (!data.pickupTime)   errors.pickupTime = "Select a pickup date and time.";
         else if (new Date(data.pickupTime) <= new Date()) errors.pickupTime = "Must be a future date and time.";
         if (!data.carType)      errors.carType = "Select a car type.";

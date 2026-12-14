@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RideDesk — Invoice</title>
+    <link rel="stylesheet" href="/admin.css" />
+</head>
+<body class="dashboard-page">
+    <header class="dash-header no-print">
+        <div class="dash-header-inner">
+            <span class="logo">RideDesk</span>
+            <span class="dash-label">Invoice</span>
+            <a href="/admin/reports" class="btn-logout" style="text-decoration:none;">Back to reports</a>
+        </div>
+    </header>
+    <main class="invoice-sheet">
+        <div class="no-print"><button class="btn-primary-sm" id="printInvoice">Print</button></div>
+        <div id="invoiceMessage" class="form-error" role="status"></div>
+        <div id="invoiceContent"></div>
+    </main>
+    <script src="/admin/invoice.js"></script>
+</body>
+</html>

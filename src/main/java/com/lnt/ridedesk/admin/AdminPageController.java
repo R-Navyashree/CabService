@@ -30,4 +30,28 @@ public class AdminPageController {
                 .contentType(MediaType.TEXT_HTML)
                 .body(resource);
     }
+
+    @GetMapping(value = "/admin/reports", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<Resource> reportsPage() {
+        Resource resource = new ClassPathResource("static/admin/reports.html");
+        return ResponseEntity.ok()
+                .contentType(MediaType.TEXT_HTML)
+                .body(resource);
+    }
+
+    @GetMapping(value = "/admin/invoices/{id}", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<Resource> invoicePage() {
+        Resource resource = new ClassPathResource("static/admin/invoice.html");
+        return ResponseEntity.ok()
+                .contentType(MediaType.TEXT_HTML)
+                .body(resource);
+    }
+
+    @GetMapping(value = "/admin/upcoming", produces = MediaType.TEXT_HTML_VALUE)
+    public ResponseEntity<Resource> upcomingPage() {
+        Resource resource = new ClassPathResource("static/admin/upcoming.html");
+        return ResponseEntity.ok()
+                .contentType(MediaType.TEXT_HTML)
+                .body(resource);
+    }
 }

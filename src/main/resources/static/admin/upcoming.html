@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RideDesk — Upcoming Trips</title>
+    <link rel="stylesheet" href="/admin.css" />
+</head>
+<body class="dashboard-page">
+    <header class="dash-header">
+        <div class="dash-header-inner">
+            <a class="logo" href="/admin/dashboard" style="color:inherit;text-decoration:none;">RideDesk</a>
+            <span class="dash-label">Upcoming assigned trips</span>
+            <a href="/admin/dashboard" class="btn-logout" style="text-decoration:none;">Dashboard</a>
+        </div>
+    </header>
+    <main class="dash-main">
+        <section class="panel">
+            <h2>Next 24 hours</h2>
+            <div id="upcomingMessage" class="form-error" role="status"></div>
+            <div class="table-wrapper">
+                <table class="bookings-table">
+                    <thead><tr><th>Reference</th><th>Pickup date/time</th><th>Customer</th><th>Phone</th><th>Pickup</th><th>Drop</th><th>Driver</th><th>Vehicle</th><th>Reminders</th></tr></thead>
+                    <tbody id="upcomingTrips"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script src="/admin/upcoming.js"></script>
+</body>
+</html>

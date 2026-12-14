@@ -12,6 +12,7 @@
         <div class="header-inner">
             <span class="logo">🚖 LnT RideDesk</span>
             <span class="tagline">Bangalore's trusted cab service</span>
+            <a href="/booking-status">Check booking status</a>
         </div>
     </header>
 
@@ -29,6 +30,11 @@
             <h2>Book Your Ride</h2>
 
             <form id="bookingForm" novalidate>
+                <label class="honeypot" aria-hidden="true">
+                    Leave this field empty
+                    <input type="text" id="website" name="website"
+                           tabindex="-1" autocomplete="off" />
+                </label>
 
                 <div class="form-group">
                     <label for="customerName">Full Name *</label>

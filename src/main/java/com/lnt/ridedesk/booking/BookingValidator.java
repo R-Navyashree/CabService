@@ -33,6 +33,14 @@ public class BookingValidator {
         if (blank(pickupTime))    errors.add("Pickup date and time are required.");
         if (blank(carType))       errors.add("Car type is required.");
 
+        checkLength(customerName, 100, "Name", errors);
+        checkLength(phone, 15, "Phone", errors);
+        checkLength(tripType, 30, "Trip type", errors);
+        checkLength(pickup, 255, "Pickup location", errors);
+        checkLength(dropLocation, 255, "Drop location", errors);
+        checkLength(pickupTime, 30, "Pickup date and time", errors);
+        checkLength(carType, 50, "Car type", errors);
+
         if (!blank(phone) && !phone.matches("\\d{10}"))
             errors.add("Phone must be a 10-digit number.");
 
@@ -57,5 +65,11 @@ public class BookingValidator {
 
     public static boolean blank(String s) {
         return s == null || s.trim().isEmpty();
+    }
+
+    private static void checkLength(String value, int maximum, String label, List<String> errors) {
+        if (value != null && value.length() > maximum) {
+            errors.add(label + " must be " + maximum + " characters or fewer.");
+        }
     }
 }

@@ -23,8 +23,9 @@
     <nav class="tab-strip">
         <button class="tab-btn active" data-tab="bookings">📋 Bookings</button>
         <button class="tab-btn"        data-tab="drivers">🧑‍✈️ Drivers</button>
-        <button class="tab-btn"        data-tab="vehicles">🚗 Vehicles</button>
         <button class="tab-btn"        data-tab="rates">💰 Rates</button>
+        <a class="tab-link" href="/admin/reports">Reports &amp; Settings</a>
+        <a class="tab-link" href="/admin/upcoming">Upcoming trips</a>
     </nav>
 
     <main class="dash-main">
@@ -36,6 +37,27 @@
             <div class="panel-header" style="margin-bottom:12px;">
                 <h2>Bookings</h2>
                 <button class="btn-add" id="addBookingBtn">+ Add Booking</button>
+                <button class="btn-filter" id="repeatCustomerBtn">Find repeat customer</button>
+            </div>
+
+            <div class="inline-form" id="repeatCustomerPanel" style="display:none;">
+                <h3>Repeat customer</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="repeatCustomerPhone">Customer phone *</label>
+                        <input type="tel" id="repeatCustomerPhone" maxlength="10" />
+                    </div>
+                    <button class="btn-primary-sm" id="repeatCustomerSearch">Search</button>
+                </div>
+                <div id="repeatCustomerMessage" class="form-error" role="status"></div>
+                <div class="table-wrapper">
+                    <table class="bookings-table">
+                        <thead><tr><th>Reference</th><th>Date</th><th>Customer</th><th>Trip</th><th>Pickup</th><th>Drop</th><th>Status</th><th>Rebook</th></tr></thead>
+                        <tbody id="repeatCustomerBookings"></tbody>
+                    </table>
+                </div>
+                <button class="btn-cancel-sm" id="anonymizeCustomer">Anonymize customer data</button>
+                <button class="btn-cancel-sm" id="repeatCustomerClose">Close</button>
             </div>
 
             <div class="inline-form" id="addBookingForm" style="display:none;">
@@ -101,6 +123,10 @@
             </div>
 
             <div class="filter-bar">
+                <div class="filter-group search-group">
+                    <label for="bookingSearch">Search bookings</label>
+                    <input type="search" id="bookingSearch" placeholder="Reference, customer, driver, phone or area" />
+                </div>
                 <div class="filter-group">
                     <label for="filterDate">Date</label>
                     <input type="date" id="filterDate" />
@@ -114,6 +140,7 @@
                         <option value="REJECTED">Rejected</option>
                         <option value="ASSIGNED">Assigned</option>
                         <option value="COMPLETED">Completed</option>
+                        <option value="POSTED">Posted</option>
                         <option value="CANCELLED">Cancelled</option>
                     </select>
                 </div>
@@ -126,34 +153,14 @@
             <section class="table-section">
                 <div id="loadingMsg" class="loading-msg">Loading bookings…</div>
                 <div id="emptyMsg"   class="empty-msg" style="display:none;">No bookings found.</div>
-                <div class="table-wrapper">
-                    <table class="bookings-table" id="bookingsTable" style="display:none;">
-                        <thead>
-                            <tr>
-                                <th>Ref</th>
-                                <th>Customer</th>
-                                <th>Phone</th>
-                                <th>Trip</th>
-                                <th>Pickup</th>
-                                <th>Drop</th>
-                                <th>Date &amp; Time</th>
-                                <th>Car</th>
-                                <th>Source</th>
-                                <th>Status</th>
-                                <th>Driver</th>
-                                <th>Vehicle</th>
-                                <th>Dist&nbsp;km</th>
-                                <th>Agreed&nbsp;₹</th>
-                                <th>Driver Pay&nbsp;₹</th>
-                                <th>Bata&nbsp;₹</th>
-                                <th>Commission&nbsp;₹</th>
-                                <th>Note</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="bookingsBody"></tbody>
-                    </table>
-                </div>
+                <div id="bookingsList" class="booking-list" style="display:none;"></div>
+                <nav id="bookingPagination" class="booking-pagination" aria-label="Booking pages" style="display:none;">
+                    <span id="bookingPageSummary" aria-live="polite"></span>
+                    <div>
+                        <button type="button" class="booking-page-btn" id="bookingPrevPage">Previous</button>
+                        <button type="button" class="booking-page-btn" id="bookingNextPage">Next</button>
+                    </div>
+                </nav>
             </section>
 
             <!-- Inline feedback for status changes -->
@@ -175,21 +182,25 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Name *</label>
-                        <input type="text" id="driverName" placeholder="e.g. Ramesh Kumar" />
+                        <input type="text" id="driverName" placeholder="e.g. Ramesh Kumar" required />
                     </div>
                     <div class="form-group">
                         <label>Phone *</label>
-                        <input type="tel" id="driverPhone" placeholder="10 digits" maxlength="10" />
+                        <input type="tel" id="driverPhone" placeholder="10 digits" maxlength="10" required />
                     </div>
                     <div class="form-group">
-                        <label>Licence Expiry *</label>
-                        <input type="date" id="driverLicenceExpiry" />
+                        <label>Vehicle Number *</label>
+                        <input type="text" id="driverVehicleNumber" placeholder="e.g. KA01AB1234" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Vehicle Model *</label>
+                        <input type="text" id="driverVehicleModel" placeholder="e.g. Toyota Innova" required />
                     </div>
                     <div class="form-group" id="driverActiveGroup" style="display:none;">
-                        <label>Active</label>
+                        <label>Status</label>
                         <select id="driverActive">
-                            <option value="true">Yes</option>
-                            <option value="false">No</option>
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
                         </select>
                     </div>
                 </div>
@@ -207,78 +218,13 @@
                         <tr>
                             <th>Name</th>
                             <th>Phone</th>
-                            <th>Licence Expiry</th>
-                            <th>Active</th>
-                            <th>Edit</th>
+                            <th>Vehicle Number</th>
+                            <th>Vehicle Model</th>
+                            <th>Status</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="driversBody"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- ===================== VEHICLES TAB ===================== -->
-        <section id="tab-vehicles" class="tab-panel" style="display:none;">
-
-            <div class="panel-header">
-                <h2>Vehicles</h2>
-                <button class="btn-add" id="addVehicleBtn">+ Add Vehicle</button>
-            </div>
-
-            <div class="inline-form" id="vehicleForm" style="display:none;">
-                <h3 id="vehicleFormTitle">Add Vehicle</h3>
-                <input type="hidden" id="vehicleEditId" value="" />
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Number Plate *</label>
-                        <input type="text" id="vehicleNumber" placeholder="e.g. KA01AB1234" />
-                    </div>
-                    <div class="form-group">
-                        <label>Model *</label>
-                        <input type="text" id="vehicleModel" placeholder="e.g. Toyota Innova" />
-                    </div>
-                    <div class="form-group">
-                        <label>Car Type *</label>
-                        <select id="vehicleCarType">
-                            <option value="">-- Select --</option>
-                            <option value="SEDAN">Sedan</option>
-                            <option value="SUV">SUV</option>
-                            <option value="INNOVA">Innova</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Insurance Expiry *</label>
-                        <input type="date" id="vehicleInsuranceExpiry" />
-                    </div>
-                    <div class="form-group" id="vehicleActiveGroup" style="display:none;">
-                        <label>Active</label>
-                        <select id="vehicleActive">
-                            <option value="true">Yes</option>
-                            <option value="false">No</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-error" id="vehicleFormError"></div>
-                <div class="form-actions">
-                    <button class="btn-primary-sm" id="vehicleSaveBtn">Save</button>
-                    <button class="btn-cancel-sm"  id="vehicleCancelBtn">Cancel</button>
-                </div>
-            </div>
-
-            <div id="vehiclesLoading" class="loading-msg">Loading vehicles…</div>
-            <div class="table-wrapper">
-                <table class="bookings-table" id="vehiclesTable" style="display:none;">
-                    <thead>
-                        <tr>
-                            <th>Number</th>
-                            <th>Model</th>
-                            <th>Type</th>
-                            <th>Insurance Expiry</th>
-                            <th>Active</th>
-                            <th>Edit</th>
-                        </tr>
-                    </thead>
-                    <tbody id="vehiclesBody"></tbody>
                 </table>
             </div>
         </section>
@@ -358,10 +304,15 @@
 
     </main>
 
+    <script src="/admin/community-post.js"></script>
     <script src="/admin/dashboard.js"></script>
     <script src="/admin/drivers-vehicles.js"></script>
     <script src="/admin/assign.js"></script>
     <script src="/admin/rates.js"></script>
     <script src="/admin/payout.js"></script>
+    <script src="/admin/completion.js"></script>
+    <script src="/admin/completion-correction.js"></script>
+    <script src="/admin/payments.js"></script>
+    <script src="/admin/feedback.js"></script>
 </body>
 </html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RideDesk — Reports &amp; Settings</title>
+    <link rel="stylesheet" href="/admin.css" />
+</head>
+<body class="dashboard-page">
+    <header class="dash-header">
+        <div class="dash-header-inner">
+            <a class="logo" href="/admin/dashboard" style="color:inherit;text-decoration:none;">RideDesk</a>
+            <span class="dash-label">Reports &amp; Settings</span>
+            <a href="/admin/dashboard" class="btn-logout" style="text-decoration:none;">Dashboard</a>
+        </div>
+    </header>
+    <main class="dash-main">
+        <section class="panel">
+            <h2>Monthly report</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="reportMonth">Trip month</label>
+                    <input type="month" id="reportMonth" required />
+                </div>
+                <button class="btn-filter" id="loadReport">Load report</button>
+                <a class="btn-clear" id="exportCsv" href="#">Export CSV</a>
+            </div>
+            <div id="reportMessage" class="form-error" role="status"></div>
+            <div id="reportTotals" class="report-grid"></div>
+            <div class="table-wrapper">
+                <table class="bookings-table">
+                    <thead><tr><th>Breakdown</th><th>Count / Amount</th></tr></thead>
+                    <tbody id="reportBreakdowns"></tbody>
+                </table>
+            </div>
+            <h3>Trips</h3>
+            <div class="table-wrapper">
+                <table class="bookings-table">
+                    <thead><tr><th>Reference</th><th>Date</th><th>Status</th><th>Package</th><th>Source</th><th>Driver</th><th>Final bill</th><th>Commission</th><th>Balance</th><th>Invoice</th></tr></thead>
+                    <tbody id="reportTrips"></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="panel" style="margin-top:20px;">
+            <h2>Business settings</h2>
+            <p>These details appear on invoices. The alert threshold is used by unfilled-job alerts.</p>
+            <div class="form-row">
+                <div class="form-group"><label for="businessName">Business name *</label><input id="businessName" maxlength="150" required /></div>
+                <div class="form-group"><label for="businessContact">Business contact</label><input id="businessContact" maxlength="100" /></div>
+                <div class="form-group"><label for="alertMinutes">Unfilled-job alert threshold (minutes)</label><input type="number" id="alertMinutes" min="0" max="10080" required /></div>
+            </div>
+            <div id="settingsMessage" class="form-error" role="status"></div>
+            <button class="btn-primary-sm" id="saveSettings">Save settings</button>
+        </section>
+    </main>
+    <script src="/admin/reports.js"></script>
+</body>
+</html>

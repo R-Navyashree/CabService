@@ -1,6 +1,8 @@
 package com.lnt.ridedesk.admin;
 
 import com.lnt.ridedesk.booking.Booking;
+import com.lnt.ridedesk.booking.CommissionCalculator;
+import com.lnt.ridedesk.booking.TripCompletionCalculator;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -8,9 +10,10 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
+import java.time.YearMonth;
 
 @Repository
 public class AdminBookingRepository {
@@ -24,18 +27,7 @@ public class AdminBookingRepository {
     // Returns bookings filtered by optional status and/or date.
     // Builds the WHERE clause only for the filters that were actually provided.
     public List<Booking> findAll(String status, String date) {
-        StringBuilder sql = new StringBuilder("""
-                SELECT b.id, b.reference, b.customer_name, b.phone,
-                       b.trip_type, b.pickup, b.drop_location,
-                       b.pickup_time, b.expected_end_time, b.car_type,
-                       b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
-                       b.distance_km, b.suggested_fare, b.agreed_fare,
-                       b.driver_payout, b.outstation_bata, b.toll_parking_note,
-                       d.name AS driver_name, v.number AS vehicle_number
-                FROM bookings b
-                LEFT JOIN drivers d ON b.driver_id = d.id
-                LEFT JOIN vehicles v ON b.vehicle_id = v.id
-                """);
+        StringBuilder sql = new StringBuilder(selectBookingsSql());
 
         List<Object> params = new ArrayList<>();
 
@@ -61,6 +53,70 @@ public class AdminBookingRepository {
         return jdbc.query(sql.toString(), new BookingRowMapper(), params.toArray());
     }
 
+    public List<Booking> findForPickupMonth(YearMonth month) {
+        return jdbc.query(selectBookingsSql()
+                        + """
+                          WHERE b.pickup_time >= ? AND b.pickup_time < ?
+                          ORDER BY b.pickup_time
+                          """,
+                new BookingRowMapper(),
+                Timestamp.valueOf(month.atDay(1).atStartOfDay()),
+                Timestamp.valueOf(month.plusMonths(1).atDay(1).atStartOfDay()));
+    }
+
+    public List<Booking> findAssignedTripsBetween(java.time.LocalDateTime from,
+                                                 java.time.LocalDateTime to) {
+        return jdbc.query(selectBookingsSql()
+                        + """
+                          WHERE b.status = 'ASSIGNED'
+                            AND b.pickup_time >= ? AND b.pickup_time < ?
+                          ORDER BY b.pickup_time
+                          """,
+                new BookingRowMapper(), Timestamp.valueOf(from), Timestamp.valueOf(to));
+    }
+
+    public List<Booking> findByCustomerPhone(String phone) {
+        return jdbc.query(selectBookingsSql()
+                        + """
+                          WHERE b.phone = ?
+                          ORDER BY b.pickup_time DESC
+                          """,
+                new BookingRowMapper(), phone);
+    }
+
+    public int anonymizeCustomer(String phone) {
+        return jdbc.update("""
+                UPDATE bookings
+                   SET customer_name = 'Anonymized', phone = ''
+                 WHERE phone = ?
+                """, phone);
+    }
+
+    private String selectBookingsSql() {
+        return """
+                SELECT b.id, b.reference, b.customer_name, b.phone,
+                       b.trip_type, b.pickup, b.drop_location,
+                       b.pickup_time, b.expected_end_time, b.car_type,
+                       b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
+                       b.assigned_driver_name, b.assigned_driver_phone,
+                       b.assigned_vehicle_number, b.assigned_vehicle_model,
+                       b.distance_km, b.suggested_fare, b.agreed_fare,
+                       b.driver_payout, b.outstation_bata, b.toll_parking_note,
+                       b.actual_end_time, b.extra_customer_charge, b.extra_driver_pay,
+                       b.toll_amount, b.parking_amount, b.outstation_bata_days,
+                       ds.amount_owed AS settled_driver_amount_owed,
+                       ds.status AS driver_payment_status,
+                       ds.paid_date AS driver_paid_date,
+                       ds.method AS driver_payment_method,
+                       d.name AS legacy_driver_name, d.phone AS legacy_driver_phone,
+                       v.number AS legacy_vehicle_number, v.model AS legacy_vehicle_model
+                FROM bookings b
+                LEFT JOIN drivers d ON b.driver_id = d.id
+                LEFT JOIN vehicles v ON b.vehicle_id = v.id
+                LEFT JOIN driver_settlements ds ON ds.booking_id = b.id
+                """;
+    }
+
     // Returns one booking by ID, or null if not found.
     public Booking findById(long id) {
         String sql = """
@@ -68,12 +124,22 @@ public class AdminBookingRepository {
                        b.trip_type, b.pickup, b.drop_location,
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
+                       b.assigned_driver_name, b.assigned_driver_phone,
+                       b.assigned_vehicle_number, b.assigned_vehicle_model,
                        b.distance_km, b.suggested_fare, b.agreed_fare,
                        b.driver_payout, b.outstation_bata, b.toll_parking_note,
-                       d.name AS driver_name, v.number AS vehicle_number
+                       b.actual_end_time, b.extra_customer_charge, b.extra_driver_pay,
+                       b.toll_amount, b.parking_amount, b.outstation_bata_days,
+                       ds.amount_owed AS settled_driver_amount_owed,
+                       ds.status AS driver_payment_status,
+                       ds.paid_date AS driver_paid_date,
+                       ds.method AS driver_payment_method,
+                       d.name AS legacy_driver_name, d.phone AS legacy_driver_phone,
+                       v.number AS legacy_vehicle_number, v.model AS legacy_vehicle_model
                 FROM bookings b
                 LEFT JOIN drivers d ON b.driver_id = d.id
                 LEFT JOIN vehicles v ON b.vehicle_id = v.id
+                LEFT JOIN driver_settlements ds ON ds.booking_id = b.id
                 WHERE b.id = ?
                 """;
         List<Booking> results = jdbc.query(sql, new BookingRowMapper(), id);
@@ -85,19 +151,26 @@ public class AdminBookingRepository {
         jdbc.update("UPDATE bookings SET status = ? WHERE id = ?", newStatus, id);
     }
 
-    // Locks and returns a booking row for update (used inside the assignment transaction).
+    // Locks only the booking row, serializing simultaneous attempts to assign that booking.
     public Booking findByIdForUpdate(long id) {
         String sql = """
                 SELECT b.id, b.reference, b.customer_name, b.phone,
                        b.trip_type, b.pickup, b.drop_location,
                        b.pickup_time, b.expected_end_time, b.car_type,
                        b.source, b.status, b.driver_id, b.vehicle_id, b.created_at,
+                       b.assigned_driver_name, b.assigned_driver_phone,
+                       b.assigned_vehicle_number, b.assigned_vehicle_model,
                        b.distance_km, b.suggested_fare, b.agreed_fare,
                        b.driver_payout, b.outstation_bata, b.toll_parking_note,
-                       d.name AS driver_name, v.number AS vehicle_number
+                       b.actual_end_time, b.extra_customer_charge, b.extra_driver_pay,
+                       b.toll_amount, b.parking_amount, b.outstation_bata_days,
+                       NULL AS settled_driver_amount_owed,
+                       NULL AS driver_payment_status,
+                       NULL AS driver_paid_date,
+                       NULL AS driver_payment_method,
+                       NULL AS legacy_driver_name, NULL AS legacy_driver_phone,
+                       NULL AS legacy_vehicle_number, NULL AS legacy_vehicle_model
                 FROM bookings b
-                LEFT JOIN drivers d ON b.driver_id = d.id
-                LEFT JOIN vehicles v ON b.vehicle_id = v.id
                 WHERE b.id = ?
                 FOR UPDATE
                 """;
@@ -105,56 +178,32 @@ public class AdminBookingRepository {
         return results.isEmpty() ? null : results.get(0);
     }
 
-    // Counts active (ACCEPTED or ASSIGNED) trips for a driver that overlap the given window.
-    // A window [pickup, end) overlaps another [p2, e2) when: NOT (end <= p2 OR pickup >= e2)
-    // Excludes the booking being assigned (excludeId) so re-assigning doesn't block itself.
-    // CANCELLED and COMPLETED trips are excluded so they never count as a clash.
-    public int countDriverOverlaps(long driverId, LocalDateTime pickup, LocalDateTime end, long excludeId) {
-        String sql = """
-                SELECT COUNT(*) FROM bookings
-                WHERE driver_id = ?
-                  AND id != ?
-                  AND status IN ('ACCEPTED','ASSIGNED')
-                  AND NOT (expected_end_time <= ? OR pickup_time >= ?)
-                """;
-        Integer count = jdbc.queryForObject(sql, Integer.class, driverId, excludeId, pickup, end);
-        return count == null ? 0 : count;
-    }
-
-    // Same overlap check for a vehicle.
-    public int countVehicleOverlaps(long vehicleId, LocalDateTime pickup, LocalDateTime end, long excludeId) {
-        String sql = """
-                SELECT COUNT(*) FROM bookings
-                WHERE vehicle_id = ?
-                  AND id != ?
-                  AND status IN ('ACCEPTED','ASSIGNED')
-                  AND NOT (expected_end_time <= ? OR pickup_time >= ?)
-                """;
-        Integer count = jdbc.queryForObject(sql, Integer.class, vehicleId, excludeId, pickup, end);
-        return count == null ? 0 : count;
-    }
-
-    // Sets driver, vehicle, end time, distance and fares; flips status to ASSIGNED.
-    public void updateAssignment(long id, long driverId, long vehicleId,
-                                 LocalDateTime endTime,
-                                 BigDecimal distanceKm,
-                                 BigDecimal suggestedFare,
-                                 BigDecimal agreedFare) {
-        jdbc.update(
+    // Stores per-trip details and assigns only if the booking is still assignable.
+    public int updateAssignment(long id,
+                                String driverName,
+                                String driverPhone,
+                                String vehicleNumber,
+                                String vehicleModel,
+                                BigDecimal distanceKm,
+                                BigDecimal suggestedFare,
+                                BigDecimal agreedFare) {
+        return jdbc.update(
             """
             UPDATE bookings
-               SET driver_id = ?, vehicle_id = ?, expected_end_time = ?, status = 'ASSIGNED',
+               SET assigned_driver_name = ?, assigned_driver_phone = ?,
+                   assigned_vehicle_number = ?, assigned_vehicle_model = ?,
+                   status = 'ASSIGNED',
                    distance_km = ?, suggested_fare = ?, agreed_fare = ?
-             WHERE id = ?
+             WHERE id = ? AND status IN ('ACCEPTED', 'POSTED')
             """,
-            driverId, vehicleId, endTime,
+            driverName, driverPhone, vehicleNumber, vehicleModel,
             distanceKm, suggestedFare, agreedFare,
             id
         );
     }
 
     // Updates driver payout, outstation bata and toll/parking note.
-    // Can be called on ASSIGNED or COMPLETED bookings.
+    // The controller enforces which booking statuses may be updated.
     // Null values for bata and note are stored as NULL (clearing is allowed).
     public void updatePayout(long id, BigDecimal driverPayout,
                              BigDecimal outstationBata, String tollParkingNote) {
@@ -168,8 +217,58 @@ public class AdminBookingRepository {
         );
     }
 
+    public int complete(long id,
+                        BigDecimal agreedFare,
+                        java.time.LocalDateTime actualEndTime,
+                        BigDecimal extraCustomerCharge,
+                        BigDecimal extraDriverPay,
+                        BigDecimal toll,
+                        BigDecimal parking,
+                        int outstationBataDays) {
+        return jdbc.update(
+                """
+                UPDATE bookings
+                   SET agreed_fare = COALESCE(agreed_fare, ?),
+                       actual_end_time = ?, extra_customer_charge = ?, extra_driver_pay = ?,
+                       toll_amount = ?, parking_amount = ?, outstation_bata_days = ?,
+                       status = 'COMPLETED'
+                 WHERE id = ? AND status = 'ASSIGNED'
+                """,
+                agreedFare, actualEndTime, extraCustomerCharge, extraDriverPay,
+                toll, parking, outstationBataDays, id
+        );
+    }
+
+    public int completeLegacyRecord(long id,
+                                   BigDecimal agreedFare,
+                                   BigDecimal driverPayout,
+                                   java.time.LocalDateTime actualEndTime,
+                                   BigDecimal extraCustomerCharge,
+                                   BigDecimal extraDriverPay,
+                                   BigDecimal toll,
+                                   BigDecimal parking,
+                                   int outstationBataDays) {
+        return jdbc.update("""
+               UPDATE bookings
+                  SET agreed_fare = COALESCE(agreed_fare, ?),
+                      driver_payout = COALESCE(driver_payout, ?),
+                      actual_end_time = ?, extra_customer_charge = ?,
+                      extra_driver_pay = ?, toll_amount = ?, parking_amount = ?,
+                      outstation_bata_days = ?
+                WHERE id = ? AND status = 'COMPLETED'
+                  AND actual_end_time IS NULL
+                  AND extra_customer_charge IS NULL
+                  AND extra_driver_pay IS NULL
+                  AND toll_amount IS NULL
+                  AND parking_amount IS NULL
+                  AND outstation_bata_days IS NULL
+               """,
+               agreedFare, driverPayout, actualEndTime, extraCustomerCharge,
+               extraDriverPay, toll, parking, outstationBataDays, id);
+    }
+
     // Maps one SQL result row to a Booking object
-    private static class BookingRowMapper implements RowMapper<Booking> {
+    static class BookingRowMapper implements RowMapper<Booking> {
         @Override
         public Booking mapRow(ResultSet rs, int rowNum) throws SQLException {
             Booking b = new Booking();
@@ -201,9 +300,15 @@ public class AdminBookingRepository {
             var createdTs = rs.getTimestamp("created_at");
             if (createdTs != null) b.setCreatedAt(createdTs.toLocalDateTime());
 
-            // Extra display fields joined from drivers and vehicles
-            b.setDriverName(rs.getString("driver_name"));
-            b.setVehicleNumber(rs.getString("vehicle_number"));
+            // Prefer per-trip snapshots, falling back to existing driver/vehicle rows.
+            b.setDriverName(firstPresent(
+                    rs.getString("assigned_driver_name"), rs.getString("legacy_driver_name")));
+            b.setDriverPhone(firstPresent(
+                    rs.getString("assigned_driver_phone"), rs.getString("legacy_driver_phone")));
+            b.setVehicleNumber(firstPresent(
+                    rs.getString("assigned_vehicle_number"), rs.getString("legacy_vehicle_number")));
+            b.setVehicleModel(firstPresent(
+                    rs.getString("assigned_vehicle_model"), rs.getString("legacy_vehicle_model")));
 
             // Phase 7a fare fields (BigDecimal — null-safe via getBigDecimal)
             b.setDistanceKm(rs.getBigDecimal("distance_km"));
@@ -215,7 +320,44 @@ public class AdminBookingRepository {
             b.setOutstationBata(rs.getBigDecimal("outstation_bata"));
             b.setTollParkingNote(rs.getString("toll_parking_note"));
 
+            var actualEndTs = rs.getTimestamp("actual_end_time");
+            if (actualEndTs != null) b.setActualEndTime(actualEndTs.toLocalDateTime());
+            b.setExtraCustomerCharge(rs.getBigDecimal("extra_customer_charge"));
+            b.setExtraDriverPay(rs.getBigDecimal("extra_driver_pay"));
+            b.setTollAmount(rs.getBigDecimal("toll_amount"));
+            b.setParkingAmount(rs.getBigDecimal("parking_amount"));
+            int bataDays = rs.getInt("outstation_bata_days");
+            if (!rs.wasNull()) b.setOutstationBataDays(bataDays);
+
+            if (b.getActualEndTime() != null) {
+                TripCompletionCalculator.Totals totals = TripCompletionCalculator.calculate(
+                        b.getAgreedFare(), b.getExtraCustomerCharge(), b.getDriverPayout(),
+                        b.getExtraDriverPay(), b.getOutstationBata(),
+                        b.getOutstationBataDays(), b.getTollAmount(), b.getParkingAmount());
+                b.setTotalBata(totals.totalBata());
+                b.setFinalBill(totals.finalBill());
+                b.setCommission(totals.commission());
+                b.setDriverAmountOwed(totals.driverAmountOwed());
+            } else {
+                // Legacy completed rows have no completion inputs; retain their original commission.
+                CommissionCalculator.applyTo(b);
+            }
+            BigDecimal settledDriverAmount = rs.getBigDecimal("settled_driver_amount_owed");
+            if (settledDriverAmount != null) b.setDriverAmountOwed(settledDriverAmount);
+            b.setDriverPaymentStatus(rs.getString("driver_payment_status"));
+            if (b.getDriverPaymentStatus() == null
+                    && b.getActualEndTime() != null && b.getDriverAmountOwed() != null) {
+                b.setDriverPaymentStatus("PENDING");
+            }
+            var paidDate = rs.getDate("driver_paid_date");
+            if (paidDate != null) b.setDriverPaidDate(paidDate.toLocalDate());
+            b.setDriverPaymentMethod(rs.getString("driver_payment_method"));
+
             return b;
+        }
+
+        private String firstPresent(String preferred, String fallback) {
+            return preferred != null ? preferred : fallback;
         }
     }
 }

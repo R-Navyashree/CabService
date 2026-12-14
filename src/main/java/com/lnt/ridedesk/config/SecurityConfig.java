@@ -62,15 +62,13 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(csrf -> csrf
-                // CSRF stays ON everywhere.
-                // The public booking API is the only exception (no session, no CSRF token available).
-                .ignoringRequestMatchers("/api/bookings")
-            )
             .authorizeHttpRequests(auth -> auth
                 // --- Public routes (customer side) ---
-                .requestMatchers("/", "/index.html", "/style.css", "/booking.js").permitAll()
-                .requestMatchers("/api/bookings").permitAll()
+                .requestMatchers("/", "/index.html", "/style.css", "/booking.js",
+                        "/booking-status", "/booking-status.html", "/status.js",
+                        "/feedback/**", "/feedback.html", "/feedback.js").permitAll()
+                .requestMatchers("/api/bookings", "/api/public/booking-status",
+                        "/api/feedback/**").permitAll()
                 .requestMatchers("/api/config").permitAll()
 
                 // --- Public admin routes ---

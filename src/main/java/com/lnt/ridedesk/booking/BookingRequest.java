@@ -11,6 +11,7 @@ public class BookingRequest {
     private String dropLocation;
     private String pickupTime;   // received as a string, e.g. "2026-12-15T06:00"
     private String carType;
+    private String website;
 
     public String getCustomerName() { return customerName; }
     public void setCustomerName(String customerName) { this.customerName = customerName; }
@@ -32,4 +33,7 @@ public class BookingRequest {
 
     public String getCarType() { return carType; }
     public void setCarType(String carType) { this.carType = carType; }
+
+    public String getWebsite() { return website; }
+    public void setWebsite(String website) { this.website = website; }
 }

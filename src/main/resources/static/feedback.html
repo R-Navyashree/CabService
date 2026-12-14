@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RideDesk — Trip Feedback</title>
+    <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+    <header class="site-header"><div class="header-inner">
+        <a class="logo" href="/" style="color:inherit;text-decoration:none;">RideDesk</a>
+        <span class="tagline">Trip feedback</span>
+    </div></header>
+    <main class="main-content">
+        <section class="form-card">
+            <h2>How was your trip?</h2>
+            <p id="feedbackReference"></p>
+            <div id="feedbackError" class="form-error" role="status"></div>
+            <form id="feedbackForm" novalidate style="display:none;">
+                <div class="form-group">
+                    <label for="feedbackRating">Rating *</label>
+                    <select id="feedbackRating" required>
+                        <option value="">Select 1–5</option>
+                        <option value="5">5 — Excellent</option>
+                        <option value="4">4 — Good</option>
+                        <option value="3">3 — Okay</option>
+                        <option value="2">2 — Poor</option>
+                        <option value="1">1 — Very poor</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="feedbackComment">Comment (optional, max 500 characters)</label>
+                    <textarea id="feedbackComment" maxlength="500" rows="4"></textarea>
+                </div>
+                <button class="btn-primary" type="submit">Submit feedback</button>
+            </form>
+            <div id="feedbackComplete" style="display:none;">Thank you for your feedback.</div>
+        </section>
+    </main>
+    <script src="/feedback.js"></script>
+</body>
+</html>

@@ -13,8 +13,9 @@
     panel.innerHTML = `
         <h3>Set Driver Payout — <span id="payoutRef"></span></h3>
         <p class="rate-formula-hint">
-            Commission = Agreed Fare − Driver Pay − Outstation Bata.
-            Toll and parking are extra and noted separately.
+            Before completion, commission = agreed fare − driver pay.
+            After completion, extra customer charge and extra driver pay are included.
+            Bata, toll, and parking are pass-throughs, excluded from commission.
         </p>
         <div class="form-row">
             <div class="form-group">
@@ -52,11 +53,6 @@
     document.getElementById("payoutCancelBtn").addEventListener("click", closePanel);
     document.getElementById("payoutSaveBtn").addEventListener("click",   submitPayout);
 
-    // Live commission preview while owner types
-    ["payoutDriverPay", "payoutBata"].forEach(function (id) {
-        document.getElementById(id).addEventListener("input", updatePreview);
-    });
-
     // Called by dashboard.js when the ₹ Payout button is clicked
     window.openPayoutPanel = function (booking) {
         currentBooking = booking;
@@ -66,7 +62,10 @@
         document.getElementById("payoutDriverPay").value    = booking.driverPayout != null ? booking.driverPayout : "";
         document.getElementById("payoutBata").value         = booking.outstationBata != null ? booking.outstationBata : "";
         document.getElementById("payoutNote").value         = booking.tollParkingNote || "";
-        updatePreview();
+        const commission = document.getElementById("payoutCommissionPreview");
+        commission.textContent = booking.commission != null
+            ? "Commission: ₹ " + booking.commission
+            : "Commission will be shown after an agreed fare and payout are set.";
         panel.style.display = "block";
         panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
@@ -75,22 +74,6 @@
         panel.style.display = "none";
         currentBooking = null;
         document.getElementById("payoutCommissionPreview").textContent = "";
-    }
-
-    function updatePreview() {
-        const preview   = document.getElementById("payoutCommissionPreview");
-        const agreed    = currentBooking && currentBooking.agreedFare != null
-                            ? parseFloat(currentBooking.agreedFare) : NaN;
-        const driverPay = parseFloat(document.getElementById("payoutDriverPay").value);
-        const bata      = parseFloat(document.getElementById("payoutBata").value) || 0;
-
-        if (!isNaN(agreed) && !isNaN(driverPay)) {
-            const comm = agreed - driverPay - bata;
-            preview.textContent = "Commission: ₹ " + comm.toFixed(2);
-            preview.style.color = comm < 0 ? "#d9534f" : "#155724";
-        } else {
-            preview.textContent = "";
-        }
     }
 
     function submitPayout() {
@@ -131,8 +114,20 @@
             saveBtn.textContent = "Save Payout";
             if (!result) return;
             if (result.ok) {
-                closePanel();
-                if (typeof window.reloadBookings === "function") window.reloadBookings();
+                // Show the server's authoritative commission before closing
+                const preview = document.getElementById("payoutCommissionPreview");
+                if (result.data.commission != null) {
+                    preview.textContent = result.data.finalBill != null
+                        ? "Saved. Final bill: ₹ " + result.data.finalBill
+                            + " · Commission: ₹ " + result.data.commission
+                        : "Saved. Commission: ₹ " + result.data.commission;
+                } else {
+                    preview.textContent = "Payout saved. Commission is unavailable until an agreed fare is set.";
+                }
+                setTimeout(function () {
+                    closePanel();
+                    if (typeof window.reloadBookings === "function") window.reloadBookings();
+                }, 800);
             } else {
                 errEl.textContent = result.data.error || "Save failed.";
             }

@@ -10,8 +10,9 @@ public class StatusTransition {
     // Maps each status to the set of statuses it is allowed to move to.
     private static final Map<String, Set<String>> ALLOWED = Map.of(
         "REQUESTED", Set.of("ACCEPTED", "REJECTED"),
-        "ACCEPTED",  Set.of("CANCELLED", "ASSIGNED"), // ASSIGNED added Phase 5
-        "ASSIGNED",  Set.of("CANCELLED", "COMPLETED") // COMPLETED added Phase 5
+        "ACCEPTED",  Set.of("CANCELLED", "POSTED", "ASSIGNED"),
+        "POSTED",    Set.of("ACCEPTED", "ASSIGNED"),
+        "ASSIGNED",  Set.of("CANCELLED", "COMPLETED")
     );
 
     // Returns true only if the move from → to is explicitly listed above.

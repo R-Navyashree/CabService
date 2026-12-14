@@ -1,30 +1,60 @@
-// assign.js — assignment form: load drivers/cars, validate, submit
+// assign.js — collect per-trip driver/vehicle details, validate, submit
 
 (function () {
     "use strict";
 
-    // The assign panel is built once and reused. It sits outside the table.
     let currentBooking = null; // the booking being assigned right now
+    let savedDrivers = [];
+    let selectedSavedDriver = null;
+    let editingSavedVehicle = false;
 
-    // Build the panel HTML once and append to the bookings tab
     const panel = document.createElement("div");
     panel.id = "assignPanel";
     panel.className = "inline-form";
     panel.style.display = "none";
     panel.innerHTML = `
-        <h3>Assign Driver &amp; Car — <span id="assignRef"></span></h3>
+        <h3>Assign Driver &amp; Vehicle — <span id="assignRef"></span></h3>
         <div class="form-row">
             <div class="form-group">
-                <label>Driver *</label>
-                <select id="assignDriver"><option value="">Loading…</option></select>
+                <label for="assignSavedDriver">Saved driver (optional)</label>
+                <select id="assignSavedDriver">
+                    <option value="">-- Enter trip details --</option>
+                </select>
             </div>
             <div class="form-group">
-                <label>Vehicle *</label>
-                <select id="assignVehicle"><option value="">Loading…</option></select>
+                <label for="assignDriverName">Driver name *</label>
+                <input type="text" id="assignDriverName" maxlength="100" />
             </div>
             <div class="form-group">
-                <label>Expected End Time *</label>
-                <input type="datetime-local" id="assignEndTime" />
+                <label for="assignDriverPhone">Driver phone *</label>
+                <input type="tel" id="assignDriverPhone" maxlength="10" inputmode="numeric" />
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="assignVehicleNumber">Vehicle number *</label>
+                <input type="text" id="assignVehicleNumber" maxlength="20" />
+            </div>
+            <div class="form-group">
+                <label for="assignVehicleModel">Vehicle model *</label>
+                <input type="text" id="assignVehicleModel" maxlength="100" />
+            </div>
+            <div class="form-group" style="align-self:flex-end;">
+                <label>
+                    <input type="checkbox" id="assignSaveDriver" />
+                    Save driver for reuse
+                </label>
+            </div>
+            <div class="form-group" style="align-self:flex-end;">
+                <button class="btn-filter" id="assignEditSavedVehicle" type="button" style="display:none;">
+                    Edit saved driver's vehicle
+                </button>
+                <button class="btn-filter" id="assignSaveSavedVehicle" type="button" style="display:none;">
+                    Save vehicle
+                </button>
+                <button class="btn-cancel-sm" id="assignCancelSavedVehicleEdit" type="button" style="display:none;">
+                    Cancel edit
+                </button>
             </div>
         </div>
         <div class="form-row">
@@ -57,6 +87,19 @@
 
     document.getElementById("assignCancelBtn").addEventListener("click", closePanel);
     document.getElementById("assignSaveBtn").addEventListener("click", submitAssignment);
+    document.getElementById("assignSavedDriver").addEventListener("change", function () {
+        const index = this.value;
+        selectedSavedDriver = index === "" ? null : savedDrivers[Number(index)];
+        editingSavedVehicle = false;
+        document.getElementById("assignError").textContent = "";
+        updateSavedDriverForm();
+    });
+    document.getElementById("assignEditSavedVehicle")
+        .addEventListener("click", beginSavedVehicleEdit);
+    document.getElementById("assignSaveSavedVehicle")
+        .addEventListener("click", saveSavedVehicle);
+    document.getElementById("assignCancelSavedVehicleEdit")
+        .addEventListener("click", cancelSavedVehicleEdit);
 
     // --- Get fare estimate ---
     document.getElementById("getEstimateBtn").addEventListener("click", function () {
@@ -93,26 +136,26 @@
         .catch(function () { suggested.value = "Could not fetch estimate."; });
     });
 
-    // Called by dashboard.js when the Assign button on a row is clicked
     window.openAssignPanel = function (booking) {
         currentBooking = booking;
         document.getElementById("assignRef").textContent   = booking.reference;
         document.getElementById("assignError").textContent = "";
-
-        // Set minimum end time to the booking's pickup time
-        const endInput = document.getElementById("assignEndTime");
-        endInput.value = "";
-        endInput.min   = booking.pickupTime
-            ? booking.pickupTime.substring(0, 16)
-            : "";
+        document.getElementById("assignSavedDriver").value = "";
+        selectedSavedDriver = null;
+        editingSavedVehicle = false;
+        document.getElementById("assignDriverName").value = "";
+        document.getElementById("assignDriverPhone").value = "";
+        document.getElementById("assignVehicleNumber").value = "";
+        document.getElementById("assignVehicleModel").value = "";
+        document.getElementById("assignSaveDriver").checked = false;
+        updateSavedDriverForm();
 
         // Clear fare fields
         document.getElementById("assignDistance").value   = "";
         document.getElementById("assignSuggested").value  = "";
         document.getElementById("assignAgreedFare").value = "";
 
-        loadDrivers();
-        loadVehicles(booking.carType);
+        loadSavedDrivers();
 
         panel.style.display = "block";
         panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -123,65 +166,161 @@
         currentBooking = null;
     }
 
-    function loadDrivers() {
-        const sel = document.getElementById("assignDriver");
-        sel.innerHTML = "<option value=''>Loading…</option>";
+    function loadSavedDrivers() {
+        const select = document.getElementById("assignSavedDriver");
+        select.innerHTML = "<option value=''>-- Enter trip details --</option>";
+        savedDrivers = [];
 
-        fetch("/api/admin/drivers/active", { credentials: "same-origin" })
-            .then(r => r.json())
+        fetch("/api/admin/saved-drivers", { credentials: "same-origin" })
+            .then(function (response) {
+                if (!response.ok) throw new Error("Saved drivers could not be loaded.");
+                return response.json();
+            })
             .then(function (drivers) {
-                if (drivers.length === 0) {
-                    sel.innerHTML = "<option value=''>No active drivers</option>";
-                    return;
-                }
-                sel.innerHTML = "<option value=''>-- Select driver --</option>" +
-                    drivers.map(d =>
-                        `<option value="${d.id}">${esc(d.name)} (${esc(d.phone)})</option>`
-                    ).join("");
+                savedDrivers = drivers.filter(driver => driver.active);
+                savedDrivers.forEach(function (driver, index) {
+                    const option = document.createElement("option");
+                    option.value = String(index);
+                    option.textContent = driver.name + " (" + driver.phone + ")" +
+                        (driver.vehicleNumber ? " — " + driver.vehicleNumber : " — vehicle needed");
+                    select.appendChild(option);
+                });
             })
             .catch(function () {
-                sel.innerHTML = "<option value=''>Failed to load</option>";
+                document.getElementById("assignError").textContent =
+                    "Saved drivers could not be loaded. You can still enter driver details manually.";
             });
     }
 
-    function loadVehicles(carType) {
-        const sel = document.getElementById("assignVehicle");
-        sel.innerHTML = "<option value=''>Loading…</option>";
+    function updateSavedDriverForm() {
+        const hasSavedDriver = selectedSavedDriver !== null;
+        const driverName = document.getElementById("assignDriverName");
+        const driverPhone = document.getElementById("assignDriverPhone");
+        const vehicleNumber = document.getElementById("assignVehicleNumber");
+        const vehicleModel = document.getElementById("assignVehicleModel");
+        const saveDriver = document.getElementById("assignSaveDriver");
+        const editButton = document.getElementById("assignEditSavedVehicle");
+        const saveButton = document.getElementById("assignSaveSavedVehicle");
+        const cancelButton = document.getElementById("assignCancelSavedVehicleEdit");
+        const assignButton = document.getElementById("assignSaveBtn");
 
-        fetch(`/api/admin/vehicles/active?carType=${encodeURIComponent(carType)}`,
-              { credentials: "same-origin" })
-            .then(r => r.json())
-            .then(function (vehicles) {
-                if (vehicles.length === 0) {
-                    sel.innerHTML =
-                        `<option value=''>No active ${esc(carType)} vehicles</option>`;
-                    return;
+        if (hasSavedDriver) {
+            driverName.value = selectedSavedDriver.name;
+            driverPhone.value = selectedSavedDriver.phone;
+            vehicleNumber.value = selectedSavedDriver.vehicleNumber || "";
+            vehicleModel.value = selectedSavedDriver.vehicleModel || "";
+        }
+
+        driverName.disabled = hasSavedDriver;
+        driverPhone.disabled = hasSavedDriver;
+        vehicleNumber.disabled = hasSavedDriver && !editingSavedVehicle;
+        vehicleModel.disabled = hasSavedDriver && !editingSavedVehicle;
+        saveDriver.disabled = hasSavedDriver;
+        saveDriver.checked = hasSavedDriver ? false : saveDriver.checked;
+
+        editButton.style.display = hasSavedDriver && !editingSavedVehicle ? "" : "none";
+        saveButton.style.display = hasSavedDriver && editingSavedVehicle ? "" : "none";
+        cancelButton.style.display = hasSavedDriver && editingSavedVehicle ? "" : "none";
+        if (hasSavedDriver && !editingSavedVehicle
+                && (!selectedSavedDriver.vehicleNumber || !selectedSavedDriver.vehicleModel)) {
+            document.getElementById("assignError").textContent =
+                "This saved driver needs a vehicle. Edit the saved driver's vehicle before assigning.";
+        }
+        assignButton.disabled = editingSavedVehicle
+            || (hasSavedDriver && (!selectedSavedDriver.vehicleNumber || !selectedSavedDriver.vehicleModel));
+    }
+
+    function beginSavedVehicleEdit() {
+        if (!selectedSavedDriver) return;
+        editingSavedVehicle = true;
+        document.getElementById("assignError").textContent = "";
+        updateSavedDriverForm();
+    }
+
+    function cancelSavedVehicleEdit() {
+        editingSavedVehicle = false;
+        document.getElementById("assignError").textContent = "";
+        updateSavedDriverForm();
+    }
+
+    function saveSavedVehicle() {
+        if (!selectedSavedDriver || !editingSavedVehicle) return;
+        const errEl = document.getElementById("assignError");
+        const vehicleNumber = document.getElementById("assignVehicleNumber").value.trim();
+        const vehicleModel = document.getElementById("assignVehicleModel").value.trim();
+        if (!vehicleNumber || !vehicleModel) {
+            errEl.textContent = "Vehicle number and model are required.";
+            return;
+        }
+        if (!window._csrf) {
+            errEl.textContent = "CSRF token not ready. Please refresh.";
+            return;
+        }
+
+        const saveButton = document.getElementById("assignSaveSavedVehicle");
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving…";
+        fetch(`/api/admin/saved-drivers/${encodeURIComponent(selectedSavedDriver.phone)}/vehicle`, {
+            method: "PUT",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                [window._csrf.headerName]: window._csrf.token
+            },
+            body: JSON.stringify({ vehicleNumber: vehicleNumber, vehicleModel: vehicleModel })
+        })
+        .then(function (response) {
+            if (response.status === 401 || response.status === 403) {
+                window.location.href = "/admin/login";
+                return null;
+            }
+            return response.json().then(data => ({ ok: response.ok, data }));
+        })
+        .then(function (result) {
+            if (!result) return;
+            saveButton.disabled = false;
+            saveButton.textContent = "Save vehicle";
+            if (!result.ok) {
+                errEl.textContent = result.data.error || "Saved vehicle could not be updated.";
+                return;
+            }
+            selectedSavedDriver = result.data;
+            const index = savedDrivers.findIndex(driver => driver.phone === selectedSavedDriver.phone);
+            if (index >= 0) {
+                savedDrivers[index] = selectedSavedDriver;
+                const option = document.querySelector(
+                    `#assignSavedDriver option[value="${index}"]`);
+                if (option) {
+                    option.textContent = selectedSavedDriver.name + " (" + selectedSavedDriver.phone
+                        + ") — " + selectedSavedDriver.vehicleNumber;
                 }
-                sel.innerHTML = "<option value=''>-- Select vehicle --</option>" +
-                    vehicles.map(v =>
-                        `<option value="${v.id}">${esc(v.number)} — ${esc(v.model)}</option>`
-                    ).join("");
-            })
-            .catch(function () {
-                sel.innerHTML = "<option value=''>Failed to load</option>";
-            });
+            }
+            editingSavedVehicle = false;
+            errEl.textContent = "Saved vehicle updated.";
+            updateSavedDriverForm();
+        })
+        .catch(function () {
+            saveButton.disabled = false;
+            saveButton.textContent = "Save vehicle";
+            errEl.textContent = "Network error. Please try again.";
+        });
     }
 
     function submitAssignment() {
-        const errEl     = document.getElementById("assignError");
-        const driverId  = document.getElementById("assignDriver").value;
-        const vehicleId = document.getElementById("assignVehicle").value;
-        const endTime   = document.getElementById("assignEndTime").value;
+        const errEl = document.getElementById("assignError");
+        const driverName = document.getElementById("assignDriverName").value.trim();
+        const driverPhone = document.getElementById("assignDriverPhone").value.trim();
+        const vehicleNumber = document.getElementById("assignVehicleNumber").value.trim();
+        const vehicleModel = document.getElementById("assignVehicleModel").value.trim();
 
         errEl.textContent = "";
 
-        if (!driverId)  { errEl.textContent = "Please select a driver.";  return; }
-        if (!vehicleId) { errEl.textContent = "Please select a vehicle."; return; }
-        if (!endTime)   { errEl.textContent = "Please set the expected end time."; return; }
-        if (currentBooking && endTime <= currentBooking.pickupTime.substring(0, 16)) {
-            errEl.textContent = "End time must be after pickup time.";
-            return;
+        if (!driverName) { errEl.textContent = "Driver name is required."; return; }
+        if (!selectedSavedDriver && !/^\d{10}$/.test(driverPhone)) {
+            errEl.textContent = "Driver phone must be 10 digits."; return;
         }
+        if (!vehicleNumber) { errEl.textContent = "Vehicle number is required."; return; }
+        if (!vehicleModel) { errEl.textContent = "Vehicle model is required."; return; }
 
         if (!window._csrf) { errEl.textContent = "CSRF token not ready. Please refresh."; return; }
 
@@ -197,9 +336,12 @@
                 [window._csrf.headerName]: window._csrf.token
             },
             body: JSON.stringify({
-                driverId:        parseInt(driverId),
-                vehicleId:       parseInt(vehicleId),
-                expectedEndTime: endTime,
+                driverName:      driverName,
+                driverPhone:     driverPhone,
+                vehicleNumber:   vehicleNumber,
+                vehicleModel:    vehicleModel,
+                savedDriverPhone: selectedSavedDriver ? selectedSavedDriver.phone : null,
+                saveDriver:      !selectedSavedDriver && document.getElementById("assignSaveDriver").checked,
                 distanceKm:      document.getElementById("assignDistance").value.trim()   || null,
                 agreedFare:      document.getElementById("assignAgreedFare").value.trim() || null
             })
@@ -227,13 +369,6 @@
             saveBtn.textContent = "Assign";
             errEl.textContent = "Network error. Please try again.";
         });
-    }
-
-    function esc(str) {
-        if (str == null) return "";
-        return String(str)
-            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
 })();
